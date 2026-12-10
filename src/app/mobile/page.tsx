@@ -22,6 +22,7 @@ export default function MobileAppPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [role, setRole] = useState<"STUDENT" | "PARENT" | "TUTOR">("STUDENT");
+  const [confirmationRequired, setConfirmationRequired] = useState(false);
   const [profile, setProfile] = useState<{ name: string; role: string; avatar_url: string | null; is_verified: boolean } | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -92,7 +93,13 @@ export default function MobileAppPage() {
         setError("Conta criada. Confirme o email antes de entrar.");
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Nao foi possivel continuar.");
+      const message = caught instanceof Error ? caught.message : "Nao foi possivel continuar.";
+      setConfirmationRequired(/email.*confirm|confirm.*email|not confirmed/i.test(message));
+      setError(
+        /email.*confirm|confirm.*email|not confirmed/i.test(message)
+          ? "Confirme o email antes de entrar. Abra o link recebido na caixa de entrada ou reenviar a confirmacao."
+          : message,
+      );
     } finally {
       setBusy(false);
     }
@@ -146,6 +153,22 @@ export default function MobileAppPage() {
           <input className="ui-field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" required autoComplete="email" />
           <input className="ui-field" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Palavra-passe" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} />
           {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-600">{error}</p>}
+          {confirmationRequired && (
+            <button
+              type="button"
+              disabled={busy || !email.trim()}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                const { error: resendError } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+                setBusy(false);
+                setError(resendError ? resendError.message : "Novo email de confirmacao enviado.");
+              }}
+              className="ui-btn ui-btn-block"
+            >
+              Reenviar confirmacao por email
+            </button>
+          )}
           <button disabled={busy} className="ui-btn ui-btn-primary ui-btn-block" type="submit">
             {busy ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"}
           </button>
