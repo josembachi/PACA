@@ -108,7 +108,7 @@ export function useAdminDashboard() {
         failedEmailsResult,
       ] = await Promise.all([
         safeCount(async () => supabase.from('profiles').select('id', { count: 'exact', head: true })),
-        safeCount(async () => supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'TUTOR')),
+        safeCount(async () => supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'TUTOR').eq('is_verified', true)),
         safeCount(async () => supabase.from('profiles').select('id', { count: 'exact', head: true }).in('role', ['STUDENT', 'PARENT'])),
         safeCount(async () => supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())),
         safeCount(async () => supabase.from('job_posts').select('id', { count: 'exact', head: true })),

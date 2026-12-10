@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase";
 import { useI18n } from "../../providers";
 
 function ArrowRightIcon() {
@@ -19,21 +21,50 @@ function CheckIcon() {
   );
 }
 
-function StarIcon() {
-  return (
-    <svg className="w-5 h-5 fill-yellow-400 stroke-yellow-400" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-    </svg>
-  );
-}
-
 export function Hero() {
   const { t } = useI18n();
+  const [verifiedTutors, setVerifiedTutors] = useState(0);
+  const [activeStudents, setActiveStudents] = useState(0);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadStats = async () => {
+      try {
+        const supabase = createClient();
+        const [tutorResult, studentResult] = await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id", { count: "exact", head: true })
+            .eq("role", "TUTOR")
+            .eq("is_verified", true),
+          supabase
+            .from("profiles")
+            .select("id", { count: "exact", head: true })
+            .in("role", ["STUDENT", "PARENT"]),
+        ]);
+
+        if (isMounted) {
+          setVerifiedTutors(tutorResult.error ? 0 : tutorResult.count ?? 0);
+          setActiveStudents(studentResult.error ? 0 : studentResult.count ?? 0);
+        }
+      } catch {
+        if (isMounted) {
+          setVerifiedTutors(0);
+          setActiveStudents(0);
+        }
+      }
+    };
+
+    void loadStats();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const stats = [
-    { value: t("home.hero.stats.tutors.value"), label: t("home.hero.stats.tutors.label") },
-    { value: t("home.hero.stats.students.value"), label: t("home.hero.stats.students.label") },
-    { value: t("home.hero.stats.rating.value"), label: t("home.hero.stats.rating.label") },
+    { value: verifiedTutors.toLocaleString(), label: t("home.hero.stats.tutors.label") },
+    { value: activeStudents.toLocaleString(), label: t("home.hero.stats.students.label") },
   ];
 
   const benefits = [
@@ -127,10 +158,6 @@ export function Hero() {
                       <p className="font-semibold text-[var(--foreground)]">Alex T.</p>
                       <p className="text-sm text-[var(--foreground)]/50">Mathematics Tutor</p>
                     </div>
-                    <div className="ml-auto flex items-center gap-1">
-                      <StarIcon />
-                      <span className="font-semibold">4.9</span>
-                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2 mb-4">
                     <span className="px-3 py-1 rounded-full bg-[var(--accent)]/10 text-[var(--accent)] text-sm font-medium">Calculus</span>
@@ -160,19 +187,6 @@ export function Hero() {
                   <div>
                     <p className="text-sm font-semibold text-[var(--foreground)]">Payment Protected</p>
                     <p className="text-xs text-[var(--foreground)]/50">Secure transactions</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Floating Card 2 */}
-              <div className="absolute -bottom-4 -left-4 surface-panel p-4 rounded-2xl shadow-xl animate-float" style={{ animationDelay: '1s' }}>
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-[var(--accent)]/10 flex items-center justify-center">
-                    <StarIcon />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--foreground)]">500+ Reviews</p>
-                    <p className="text-xs text-[var(--foreground)]/50">Verified feedback</p>
                   </div>
                 </div>
               </div>
