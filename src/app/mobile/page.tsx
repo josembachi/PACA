@@ -1,8 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { App } from "@capacitor/app";
-import { Browser } from "@capacitor/browser";
+import { SocialLogin } from "@capgo/capacitor-social-login";
 import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/app/providers";
 import { createClient } from "@/lib/supabase";
@@ -44,36 +43,15 @@ export default function MobileAppPage() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    let active = true;
-    const subscription = App.addListener("appUrlOpen", async ({ url }) => {
-      if (!active) return;
-      try {
-        const callback = new URL(url);
-        if (callback.protocol !== "com.paca.app:" || callback.hostname !== "auth") return;
-
-        const accessToken = callback.searchParams.get("access_token");
-        const refreshToken = callback.searchParams.get("refresh_token");
-        if (!accessToken || !refreshToken) {
-          setError("A autenticação Google nao foi concluída.");
-          return;
-        }
-
-        await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-        await Browser.close();
-        setBusy(false);
-        setError("");
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "Nao foi possivel concluir o login.");
-        await Browser.close();
-        setBusy(false);
-      }
+    void SocialLogin.initialize({
+      google: {
+        webClientId:
+          process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ||
+          "279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com",
+        mode: "online",
+      },
     });
-
-    return () => {
-      active = false;
-      void subscription.then((handle) => handle.remove());
-    };
-  }, [supabase]);
+  }, []);
 
   useEffect(() => {
     if (!auth) {
@@ -155,31 +133,41 @@ export default function MobileAppPage() {
     setBusy(true);
     setError("");
 
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const login = await SocialLogin.login({
+          provider: "google",
+          options: {},
+        });
+
+        const result = login.result;
+        if (!result || result.responseType !== "online" || !("idToken" in result) || !result.idToken) {
+          throw new Error("Google não devolveu a autenticação necessária.");
+        }
+
+        const { error: authError } = await supabase.auth.signInWithIdToken({
+          provider: "google",
+          token: result.idToken,
+          access_token: "accessToken" in result ? result.accessToken?.token : undefined,
+        });
+
+        if (authError) throw authError;
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Nao foi possivel entrar com Google.");
+        setBusy(false);
+      }
+      return;
+    }
+
     const origin = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-    const redirectTo = Capacitor.isNativePlatform()
-      ? `${origin}/auth/callback?next=com.paca.app://auth/callback`
-      : `${origin}/auth/callback?next=/mobile`;
-    const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: {
-        redirectTo,
-        skipBrowserRedirect: true,
-        queryParams: { prompt: "select_account" },
-      },
+      options: { redirectTo: `${origin}/auth/callback?next=/mobile` },
     });
 
     if (oauthError) {
       setError(oauthError.message);
       setBusy(false);
-      return;
-    }
-
-    if (data.url) {
-      if (Capacitor.isNativePlatform()) {
-        await Browser.open({ url: data.url, windowName: "_blank" });
-      } else {
-        window.location.assign(data.url);
-      }
     }
   };
 
