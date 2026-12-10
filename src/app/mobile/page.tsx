@@ -137,7 +137,10 @@ export default function MobileAppPage() {
       try {
         const login = await SocialLogin.login({
           provider: "google",
-          options: {},
+          options: {
+            filterByAuthorizedAccounts: false,
+            autoSelectEnabled: false,
+          },
         });
 
         const result = login.result;
