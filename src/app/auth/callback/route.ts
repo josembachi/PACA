@@ -34,8 +34,16 @@ export async function GET(request: Request) {
                 },
             },
         );
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code);
         if (!error) {
+            if (next.startsWith("com.paca.app://")) {
+                const callbackUrl = new URL(next);
+                if (data.session) {
+                    callbackUrl.searchParams.set("access_token", data.session.access_token);
+                    callbackUrl.searchParams.set("refresh_token", data.session.refresh_token);
+                }
+                return NextResponse.redirect(callbackUrl.toString());
+            }
             return NextResponse.redirect(new URL(safeNext, appOrigin).toString());
         }
     }

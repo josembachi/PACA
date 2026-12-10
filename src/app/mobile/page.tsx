@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { App } from "@capacitor/app";
+import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/app/providers";
 import { createClient } from "@/lib/supabase";
@@ -38,6 +40,40 @@ export default function MobileAppPage() {
     sendMessage,
     markAsRead,
   } = useMessaging(auth?.user.id || null);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let active = true;
+    const subscription = App.addListener("appUrlOpen", async ({ url }) => {
+      if (!active) return;
+      try {
+        const callback = new URL(url);
+        if (callback.protocol !== "com.paca.app:" || callback.hostname !== "auth") return;
+
+        const accessToken = callback.searchParams.get("access_token");
+        const refreshToken = callback.searchParams.get("refresh_token");
+        if (!accessToken || !refreshToken) {
+          setError("A autenticação Google nao foi concluída.");
+          return;
+        }
+
+        await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        await Browser.close();
+        setBusy(false);
+        setError("");
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Nao foi possivel concluir o login.");
+        await Browser.close();
+        setBusy(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      void subscription.then((handle) => handle.remove());
+    };
+  }, [supabase]);
 
   useEffect(() => {
     if (!auth) {
@@ -89,17 +125,27 @@ export default function MobileAppPage() {
         await login({ email, password });
       } else {
         await register({ name, email, password, role });
-        setMode("login");
-        setError("Conta criada. Confirme o email antes de entrar.");
+        try {
+          await login({ email, password });
+        } catch {
+          setMode("login");
+          setConfirmationRequired(true);
+          setError("Conta criada. Confirme o email antes de entrar ou reenvie a confirmação.");
+        }
       }
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "Nao foi possivel continuar.";
-      setConfirmationRequired(/email.*confirm|confirm.*email|not confirmed/i.test(message));
-      setError(
-        /email.*confirm|confirm.*email|not confirmed/i.test(message)
-          ? "Confirme o email antes de entrar. Abra o link recebido na caixa de entrada ou reenviar a confirmacao."
-          : message,
-      );
+      const needsConfirmation = /email.*confirm|confirm.*email|not confirmed/i.test(message);
+      setConfirmationRequired(needsConfirmation);
+      if (needsConfirmation) {
+        setError("Confirme o email antes de entrar. Reenvie a confirmação ou aguarde o email na caixa de entrada.");
+      } else if (/invalid login credentials|invalid_credentials/i.test(message)) {
+        setError("Email ou palavra-passe incorretos. Se acabou de criar a conta, tente novamente após confirmar o email.");
+      } else if (/email.*taken|already registered|already exists/i.test(message)) {
+        setError("Esta conta já existe. Use Entrar em vez de Criar conta.");
+      } else {
+        setError(message);
+      }
     } finally {
       setBusy(false);
     }
@@ -110,11 +156,31 @@ export default function MobileAppPage() {
     setError("");
 
     const origin = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+    const redirectTo = Capacitor.isNativePlatform()
+      ? `${origin}/auth/callback?next=com.paca.app://auth/callback`
+      : `${origin}/auth/callback?next=/mobile`;
+    const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${origin}/auth/callback?next=/mobile` },
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+        queryParams: { prompt: "select_account" },
+      },
     });
-    if (oauthError) setError(oauthError.message);
+
+    if (oauthError) {
+      setError(oauthError.message);
+      setBusy(false);
+      return;
+    }
+
+    if (data.url) {
+      if (Capacitor.isNativePlatform()) {
+        await Browser.open({ url: data.url, windowName: "_blank" });
+      } else {
+        window.location.assign(data.url);
+      }
+    }
   };
 
   const sendDraft = async () => {
@@ -174,11 +240,9 @@ export default function MobileAppPage() {
           </button>
         </form>
 
-        {!Capacitor.isNativePlatform() && (
-          <button disabled={busy} onClick={signInGoogle} className="ui-btn ui-btn-block mt-3" type="button">
-            Continuar com Google
-          </button>
-        )}
+        <button disabled={busy} onClick={signInGoogle} className="ui-btn ui-btn-block mt-3" type="button">
+          Continuar com Google
+        </button>
 
         <button className="mt-5 w-full text-sm font-semibold text-[var(--accent)]" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
           {mode === "login" ? "Criar uma conta" : "Já tenho conta"}
