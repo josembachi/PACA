@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/app/providers";
 import { createClient } from "@/lib/supabase";
 import { useMessaging } from "@/hooks/useMessaging";
@@ -100,13 +101,13 @@ export default function MobileAppPage() {
   const signInGoogle = async () => {
     setBusy(true);
     setError("");
+
     const origin = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${origin}/auth/callback` },
+      options: { redirectTo: `${origin}/auth/callback?next=/mobile` },
     });
     if (oauthError) setError(oauthError.message);
-    setBusy(false);
   };
 
   const sendDraft = async () => {
@@ -150,9 +151,11 @@ export default function MobileAppPage() {
           </button>
         </form>
 
-        <button disabled={busy} onClick={signInGoogle} className="ui-btn ui-btn-block mt-3" type="button">
-          Continuar com Google
-        </button>
+        {!Capacitor.isNativePlatform() && (
+          <button disabled={busy} onClick={signInGoogle} className="ui-btn ui-btn-block mt-3" type="button">
+            Continuar com Google
+          </button>
+        )}
 
         <button className="mt-5 w-full text-sm font-semibold text-[var(--accent)]" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
           {mode === "login" ? "Criar uma conta" : "Já tenho conta"}
