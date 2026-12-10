@@ -148,10 +148,11 @@ export default function MobileAppPage() {
         const { error: authError } = await supabase.auth.signInWithIdToken({
           provider: "google",
           token: result.idToken,
-          access_token: "accessToken" in result ? result.accessToken?.token : undefined,
         });
 
         if (authError) throw authError;
+        setBusy(false);
+        setError("");
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : "Nao foi possivel entrar com Google.");
         setBusy(false);
