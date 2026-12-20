@@ -39,7 +39,34 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Configure stable Android signing key
+      # Keep the Android debug certificate stable across CI builds.
+      # This is only for test APKs, never for a production/release signing key.
+      - name: Restore persistent debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: paca-android-debug-signing-v1
+
+      - name: Create debug signing key if missing
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          if [[ ! -s "$HOME/.android/debug.keystore" ]]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Created the persistent PACA test signing key."
+          else
+            echo "Restored the existing PACA test signing key."
+          fi
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:"
+
+      - name: Configure optional release-style signing key
         shell: bash
         run: |
           if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
@@ -49,9 +76,9 @@ jobs:
             test -s "$KEYSTORE_PATH"
             keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
             echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
-            echo "Stable Android signing key configured and validated."
+            echo "Optional stable signing key configured and validated."
           else
-            echo "::warning::Stable signing secrets are incomplete. This build will use a temporary debug key and its SHA-1 will change."
+            echo "No optional signing secrets supplied; using the persistent CI debug key."
           fi
 
       - name: Install dependencies
