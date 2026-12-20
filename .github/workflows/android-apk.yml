@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+      NEXT_PUBLIC_SUPABASE_URL: https://dwspsebcawhlzefulzco.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PACA_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3c3BzZWJjYXdobHplZnVsemNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4OTQ5NjUsImV4cCI6MjEwOTQ3MDk2NX0._Ee8e4M2XdxJsn6rRbgAtB04kVyxB9QEsAA6r_pUbpE' }}
       NEXT_PUBLIC_APP_URL: https://paca-two.vercel.app
       NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com
     steps:
