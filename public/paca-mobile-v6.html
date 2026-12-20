@@ -1204,7 +1204,7 @@
             ? `<p id="pacaAccountEmail" class="text-xs text-muted"></p>
                <button onclick="signOutPaca()" class="w-full px-3 py-2 rounded-lg bg-surface border border-s1 text-xs font-bold pressable">Terminar sessão</button>`
             : `<form id="pacaLoginForm" onsubmit="signInPaca(event)" class="grid gap-2">
-                 <input id="pacaLoginEmail" type="email" autocomplete="email" required value="${PACA_DEFAULT_EMAIL}" aria-label="Email" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
+                 <input id="pacaLoginEmail" type="email" autocomplete="email" required aria-label="Email" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
                  <input id="pacaLoginPassword" type="password" autocomplete="current-password" required placeholder="Palavra-passe" aria-label="Palavra-passe" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
                  <div id="pacaLoginError" role="alert" class="hidden rounded-lg bg-red-100 p-2 text-xs text-red-800"></div>
                  <button type="submit" class="w-full px-3 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable">Entrar na conta</button>
@@ -1438,7 +1438,7 @@
     if (!PACA_SUPABASE_URL || !PACA_SUPABASE_ANON_KEY || !window.supabase) {
       throw new Error("A configuração de produção do Supabase não foi preparada.");
     }
-    const pacaSupabase = window.supabase.createClient(PACA_SUPABASE_URL, PACA_SUPABASE_ANON_KEY);
+    const pacaSupabase = window.supabase.createClient(PACA_SUPABASE_URL, PACA_SUPABASE_ANON_KEY, {\n      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }\n    });
     let pacaSession = null;
     let mobileDataRequest = 0;
     let pacaRealtimeChannel = null;
@@ -1763,7 +1763,7 @@
         }
 
         const SocialLogin = window.Capacitor.Plugins.SocialLogin;
-        await SocialLogin.initialize({ google: { webClientId: "279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com", mode: "online" } });
+        const webClientId = window.PACA_CONFIG?.googleWebClientId;\n        if (!webClientId) throw new Error("O acesso com Google ainda não está configurado nesta aplicação.");\n        await SocialLogin.initialize({ google: { webClientId, mode: "online" } });
         const login = await SocialLogin.login({ provider: "google", options: { filterByAuthorizedAccounts: false, autoSelectEnabled: false } });
         const result = login.result;
         if (!result?.idToken) throw new Error("Google não devolveu ID token.");
