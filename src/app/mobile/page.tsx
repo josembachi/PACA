@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/app/providers";
@@ -18,6 +18,7 @@ export default function MobileAppPage() {
   const [tab, setTab] = useState<Tab>("chat");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [busy, setBusy] = useState(false);
+  const socialLoginReady = useRef<Promise<void> | null>(null);
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +44,7 @@ export default function MobileAppPage() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
 
-    void SocialLogin.initialize({
+    socialLoginReady.current = SocialLogin.initialize({
       google: {
         webClientId:
           process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ||
@@ -135,6 +136,7 @@ export default function MobileAppPage() {
 
     if (Capacitor.isNativePlatform()) {
       try {
+        await socialLoginReady.current;
         const login = await SocialLogin.login({
           provider: "google",
           options: {
