@@ -23,6 +23,14 @@ test("new-user trigger prevents client metadata from granting privileged roles",
   assert.doesNotMatch(migration, /EXCEPTION WHEN OTHERS/);
 });
 
+test("mobile database migration cannot elevate agency/admin or demote tutors", () => {
+  const migration = read("supabase/migrations/20261211000000_mobile_production_database.sql");
+  assert.doesNotMatch(migration, /WHEN 'AGENCY' THEN 'AGENCY'/);
+  assert.doesNotMatch(migration, /UPDATE public\.profiles SET role = 'STUDENT'/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.handle_mobile_auth_user\(\) FROM anon, authenticated/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.handle_mobile_new_message\(\) FROM anon, authenticated/);
+});
+
 test("mobile app has no embedded demo account or hard-coded Google OAuth client", () => {
   const mobile = read("public/paca-mobile-v6.html");
   const assets = read("scripts/prepare-mobile-assets.mjs");
