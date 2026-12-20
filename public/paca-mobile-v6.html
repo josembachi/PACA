@@ -1434,11 +1434,12 @@
     // Inicialização PACA: autenticação real antes do protótipo v6
     const PACA_SUPABASE_URL = window.PACA_CONFIG?.supabaseUrl;
     const PACA_SUPABASE_ANON_KEY = window.PACA_CONFIG?.supabaseAnonKey;
-    const PACA_DEFAULT_EMAIL = "2978@gmail.com";
     if (!PACA_SUPABASE_URL || !PACA_SUPABASE_ANON_KEY || !window.supabase) {
       throw new Error("A configuração de produção do Supabase não foi preparada.");
     }
-    const pacaSupabase = window.supabase.createClient(PACA_SUPABASE_URL, PACA_SUPABASE_ANON_KEY, {\n      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }\n    });
+    const pacaSupabase = window.supabase.createClient(PACA_SUPABASE_URL, PACA_SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
+    });
     let pacaSession = null;
     let mobileDataRequest = 0;
     let pacaRealtimeChannel = null;
@@ -1763,7 +1764,9 @@
         }
 
         const SocialLogin = window.Capacitor.Plugins.SocialLogin;
-        const webClientId = window.PACA_CONFIG?.googleWebClientId;\n        if (!webClientId) throw new Error("O acesso com Google ainda não está configurado nesta aplicação.");\n        await SocialLogin.initialize({ google: { webClientId, mode: "online" } });
+        const webClientId = window.PACA_CONFIG?.googleWebClientId;
+        if (!webClientId) throw new Error("O acesso com Google ainda não está configurado nesta aplicação.");
+        await SocialLogin.initialize({ google: { webClientId, mode: "online" } });
         const login = await SocialLogin.login({ provider: "google", options: { filterByAuthorizedAccounts: false, autoSelectEnabled: false } });
         const result = login.result;
         if (!result?.idToken) throw new Error("Google não devolveu ID token.");
