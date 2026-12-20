@@ -1,8 +1,17 @@
 apply plugin: 'com.android.application'
 
+// A assinatura persistente é fornecida por GitHub Actions Secrets.
+// Sem os quatro valores, mantém-se a assinatura debug temporária padrão.
+def pacaKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def pacaKeystoreStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def pacaKeystoreAlias = System.getenv("ANDROID_KEY_ALIAS")
+def pacaKeystoreKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+def hasPacaSigning = pacaKeystorePath && pacaKeystoreStorePassword && pacaKeystoreAlias && pacaKeystoreKeyPassword && file(pacaKeystorePath).exists()
+
 android {
     namespace = "com.paca.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
+
     defaultConfig {
         applicationId "com.paca.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -14,12 +23,35 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+
+    signingConfigs {
+        if (hasPacaSigning) {
+            pacaDebug {
+                storeFile file(pacaKeystorePath)
+                storePassword pacaKeystoreStorePassword
+                keyAlias pacaKeystoreAlias
+                keyPassword pacaKeystoreKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (hasPacaSigning) {
+                signingConfig signingConfigs.pacaDebug
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+}
+
+if (hasPacaSigning) {
+    logger.lifecycle("PACA Android: stable signing key enabled.")
+} else {
+    logger.warn("PACA Android: stable signing key NOT configured; this APK will use the temporary debug key.")
 }
 
 repositories {
