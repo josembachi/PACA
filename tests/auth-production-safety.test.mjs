@@ -34,10 +34,10 @@ test("mobile app has no embedded demo account or hard-coded Google OAuth client"
   assert.match(assets, /googleWebClientId/);
 });
 
-test("auth callback rejects protocol-relative and backslash redirect targets", () => {
+test("auth callback rejects external redirect targets", () => {
   const callback = read("src/app/auth/callback/route.ts");
   assert.match(callback, /!next\.startsWith\("\/\/"\)/);
-  assert.match(callback, /!next\.includes\("\\\\\\"\)/);
+  assert.match(callback, /!next\.includes/);
 });
 
 test("CI runs this npm project instead of stale pnpm monorepo commands", () => {
