@@ -19,6 +19,10 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PACA_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3c3BzZWJjYXdobHplZnVsemNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4OTQ5NjUsImV4cCI6MjEwOTQ3MDk2NX0._Ee8e4M2XdxJsn6rRbgAtB04kVyxB9QEsAA6r_pUbpE' }}
       NEXT_PUBLIC_APP_URL: https://paca-two.vercel.app
       NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID: 279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +38,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Configure stable Android signing key
+        shell: bash
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+            mkdir -p "$RUNNER_TEMP/paca-signing"
+            KEYSTORE_PATH="$RUNNER_TEMP/paca-signing/paca-upload.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            test -s "$KEYSTORE_PATH"
+            keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+            echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+            echo "Stable Android signing key configured and validated."
+          else
+            echo "::warning::Stable signing secrets are incomplete. This build will use a temporary debug key and its SHA-1 will change."
+          fi
 
       - name: Install dependencies
         run: npm ci
