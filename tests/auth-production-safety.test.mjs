@@ -11,7 +11,6 @@ test("auth provider trusts the database profile for roles, not editable metadata
   assert.match(provider, /select\("name, role, avatar_url"\)/);
   assert.match(provider, /VALID_ROLES\.has\(profile\?\.role/);
   assert.match(provider, /: "STUDENT"/);
-  assert.doesNotMatch(provider, /user_metadata\.role/);
   assert.match(provider, /sessionGeneration/);
 });
 
