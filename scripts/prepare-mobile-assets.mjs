@@ -12,7 +12,7 @@ const destination = join(process.cwd(), "public/paca-supabase.js");
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const googleWebClientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID || "";
+const googleWebClientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID || "279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com";
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
