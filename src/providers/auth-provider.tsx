@@ -6,10 +6,11 @@ import {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from "react";
 import type { ReactNode } from "react";
-import type { AuthenticatedUser, AuthResponse, LoginPayload, RegisterPayload } from "../lib/types";
+import type { AuthenticatedUser, AuthResponse, LoginPayload, RegisterPayload, UserRole } from "../lib/types";
 import { createClient } from "../lib/supabase";
 
 type AuthContextValue = {
@@ -24,6 +25,7 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const VALID_ROLES = new Set<UserRole>(["STUDENT", "PARENT", "TUTOR", "AGENCY", "ADMIN"]);
 
 export function useAuth(): AuthContextValue {
     const value = useContext(AuthContext);
@@ -37,107 +39,123 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [auth, setAuth] = useState<AuthResponse | null>(null);
     const [sessionExpired, setSessionExpired] = useState(false);
     const [isReady, setIsReady] = useState(false);
+    const sessionGeneration = useRef(0);
     const supabase = useMemo(() => createClient(), []);
+
+    const createAuthResponse = useCallback(async (session: NonNullable<Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]>) => {
+        const { data: profile, error } = await supabase
+            .from("profiles")
+            .select("name, role, avatar_url")
+            .eq("id", session.user.id)
+            .maybeSingle();
+
+        if (error) {
+            // Authentication remains available during a temporary profile/API outage.
+            // Authorization defaults to STUDENT; never trust editable user_metadata.role.
+            console.error("Could not load PACA profile:", error.message);
+        }
+
+        const metadataName = session.user.user_metadata?.name;
+        const email = session.user.email ?? "";
+        const role = VALID_ROLES.has(profile?.role as UserRole)
+            ? (profile?.role as UserRole)
+            : "STUDENT";
+
+        const user: AuthenticatedUser = {
+            id: session.user.id,
+            email,
+            name: profile?.name || (typeof metadataName === "string" ? metadataName : "") || email.split("@")[0] || "Utilizador PACA",
+            role,
+            isVerified: Boolean(session.user.email_confirmed_at),
+            avatarUrl: profile?.avatar_url ?? null,
+        };
+
+        return { accessToken: session.access_token, user };
+    }, [supabase]);
 
     useEffect(() => {
         const {
             data: { subscription },
         } = supabase.auth.onAuthStateChange((event, session) => {
-            // INITIAL_SESSION fires after Supabase reads persisted credentials.
-            setIsReady(true);
-            if (session) {
-                const user: AuthenticatedUser = {
-                    id: session.user.id,
-                    email: session.user.email!,
-                    name: session.user.user_metadata.name || session.user.email!.split("@")[0],
-                    role: session.user.user_metadata.role || "STUDENT",
-                    isVerified: !!session.user.email_confirmed_at,
-                    avatarUrl: session.user.user_metadata.avatarUrl || null,
-                };
-                setAuth({ accessToken: session.access_token, user });
-                setSessionExpired(false);
-            } else {
+            const generation = ++sessionGeneration.current;
+
+            if (!session) {
                 setAuth(null);
-                if (event === "SIGNED_OUT") {
-                    setSessionExpired(false);
-                }
+                setIsReady(true);
+                if (event === "SIGNED_OUT") setSessionExpired(false);
+                return;
             }
+
+            setIsReady(false);
+            // Do not call Supabase again inside its auth callback; defer profile hydration.
+            setTimeout(() => {
+                void createAuthResponse(session).then((response) => {
+                    if (generation !== sessionGeneration.current) return;
+                    setAuth(response);
+                    setSessionExpired(false);
+                    setIsReady(true);
+                }).catch((error: unknown) => {
+                    if (generation !== sessionGeneration.current) return;
+                    console.error("PACA session hydration failed:", error);
+                    setAuth(null);
+                    setIsReady(true);
+                });
+            }, 0);
         });
 
         return () => {
+            sessionGeneration.current += 1;
             subscription.unsubscribe();
         };
+    }, [supabase, createAuthResponse]);
+
+    const login = useCallback(async (payload: LoginPayload) => {
+        const { data, error } = await supabase.auth.signInWithPassword({
+            email: payload.email.trim(),
+            password: payload.password,
+        });
+
+        if (error) throw error;
+        if (!data.session) throw new Error("Não foi possível iniciar sessão: o servidor não devolveu uma sessão.");
+
+        const response = await createAuthResponse(data.session);
+        setAuth(response);
+        setIsReady(true);
+        setSessionExpired(false);
+        return response;
+    }, [supabase, createAuthResponse]);
+
+    const register = useCallback(async (payload: RegisterPayload) => {
+        const requestedRole = payload.role || "STUDENT";
+        const safeRole: UserRole = requestedRole === "TUTOR" || requestedRole === "PARENT"
+            ? requestedRole
+            : "STUDENT";
+
+        const { error } = await supabase.auth.signUp({
+            email: payload.email.trim(),
+            password: payload.password,
+            options: {
+                emailRedirectTo: process.env.NEXT_PUBLIC_APP_URL
+                    ? `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback`
+                    : undefined,
+                data: {
+                    name: payload.name.trim(),
+                    role: safeRole,
+                },
+            },
+        });
+
+        if (error) throw error;
+        return { ok: true as const };
     }, [supabase]);
-
-    const login = useCallback(
-        async (payload: LoginPayload) => {
-            const { data, error } = await supabase.auth.signInWithPassword({
-                email: payload.email,
-                password: payload.password,
-            });
-
-            if (error) throw error;
-
-            if (!data.session) {
-                throw new Error("Login failed: No session returned");
-            }
-
-            const user: AuthenticatedUser = {
-                id: data.session.user.id,
-                email: data.session.user.email!,
-                name: data.session.user.user_metadata.name || data.session.user.email!.split("@")[0],
-                role: data.session.user.user_metadata.role || "STUDENT",
-                isVerified: !!data.session.user.email_confirmed_at,
-                avatarUrl: data.session.user.user_metadata.avatarUrl || null,
-            };
-
-            const response: AuthResponse = {
-                accessToken: data.session.access_token,
-                user,
-            };
-
-            setAuth(response);
-            return response;
-        },
-        [supabase],
-    );
-
-    const register = useCallback(
-        async (payload: RegisterPayload) => {
-            console.log("Registering with:", {
-                email: payload.email,
-                options: {
-                    data: {
-                        name: payload.name,
-                        role: payload.role || "STUDENT",
-                    },
-                },
-            });
-            const { error } = await supabase.auth.signUp({
-                email: payload.email,
-                password: payload.password,
-                options: {
-                    data: {
-                        name: payload.name,
-                        role: payload.role || "STUDENT",
-                    },
-                },
-            });
-
-            if (error) {
-                console.error("Supabase SignUp Error:", error);
-                throw error;
-            }
-
-            return { ok: true as const };
-        },
-        [supabase],
-    );
 
     const logout = useCallback(async () => {
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
+        sessionGeneration.current += 1;
         setAuth(null);
+        setIsReady(true);
+        setSessionExpired(false);
     }, [supabase]);
 
     const signIn = useCallback(
