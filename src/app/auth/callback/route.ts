@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const appOrigin = process.env.NEXT_PUBLIC_APP_URL || origin;
     // if "next" is in search params, use it as the redirection URL
     const next = searchParams.get("next") ?? "/dashboard";
-    const safeNext = next.startsWith("/") ? next : "/dashboard";
+    const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\\\")\n        ? next\n        : "/dashboard";
 
     if (code) {
         const cookieStore = await cookies();
