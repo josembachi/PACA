@@ -11,7 +11,8 @@ const source = join(
 const destination = join(process.cwd(), "public/paca-supabase.js");
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;\nconst googleWebClientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const googleWebClientId = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID || "";
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
