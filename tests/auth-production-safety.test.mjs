@@ -9,7 +9,7 @@ test("auth provider trusts the database profile for roles, not editable metadata
   const provider = read("src/providers/auth-provider.tsx");
   assert.match(provider, /from\("profiles"\)/);
   assert.match(provider, /select\("name, role, avatar_url"\)/);
-  assert.match(provider, /VALID_ROLES\.has\(profile\?\.role/);
+  assert.match(provider, /VALID_ROLES\.has\(profileRole/);
   assert.match(provider, /: "STUDENT"/);
   assert.match(provider, /sessionGeneration/);
 });
