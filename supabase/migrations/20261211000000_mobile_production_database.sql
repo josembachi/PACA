@@ -138,42 +138,68 @@ VALUES
     'Como resolver uma equação do segundo grau',
     'Matemática',
     ARRAY['álgebra', 'equação', 'fórmula resolvente', 'raízes'],
-    E'Uma equação do segundo grau tem a forma ax² + bx + c = 0, com a diferente de zero.\\n\\n1. Identifica a, b e c.\\n2. Calcula o discriminante: Δ = b² − 4ac.\\n3. Usa x = (−b ± √Δ) / (2a).\\n\\nExemplo: x² − 5x + 6 = 0. Aqui a=1, b=−5 e c=6. Δ=25−24=1. As soluções são (5+1)/2=3 e (5−1)/2=2. Confirma substituindo cada valor na equação.'
+    E'Uma equação do segundo grau tem a forma ax² + bx + c = 0, com a diferente de zero.\
+\
+1. Identifica a, b e c.\
+2. Calcula o discriminante: Δ = b² − 4ac.\
+3. Usa x = (−b ± √Δ) / (2a).\
+\
+Exemplo: x² − 5x + 6 = 0. Aqui a=1, b=−5 e c=6. Δ=25−24=1. As soluções são (5+1)/2=3 e (5−1)/2=2. Confirma substituindo cada valor na equação.'
   ),
   (
     'leis-de-newton',
     'As três leis de Newton explicadas',
     'Física',
     ARRAY['movimento', 'força', 'inércia', 'aceleração'],
-    E'1. Lei da inércia: sem força resultante, um corpo mantém o repouso ou o movimento rectilíneo uniforme.\\n2. Lei fundamental: a força resultante é massa vezes aceleração, F = m·a. Uma força maior produz maior aceleração para a mesma massa.\\n3. Acção e reacção: quando um corpo exerce uma força sobre outro, recebe uma força de igual intensidade e direcção oposta.\\n\\nExemplo: uma força resultante de 10 N num objecto de 2 kg produz a = F/m = 5 m/s².'
+    E'1. Lei da inércia: sem força resultante, um corpo mantém o repouso ou o movimento rectilíneo uniforme.\
+2. Lei fundamental: a força resultante é massa vezes aceleração, F = m·a. Uma força maior produz maior aceleração para a mesma massa.\
+3. Acção e reacção: quando um corpo exerce uma força sobre outro, recebe uma força de igual intensidade e direcção oposta.\
+\
+Exemplo: uma força resultante de 10 N num objecto de 2 kg produz a = F/m = 5 m/s².'
   ),
   (
     'fraccoes-equivalentes',
     'Fracções equivalentes e simplificação',
     'Matemática',
     ARRAY['fracções', 'numerador', 'denominador', 'divisão'],
-    E'Fracções equivalentes representam a mesma quantidade. Multiplica ou divide o numerador e o denominador pelo mesmo número diferente de zero.\\n\\nExemplo: 2/3 = 4/6, porque multiplicámos ambos por 2. Para simplificar 12/18, divide ambos pelo máximo divisor comum, 6: 12/18 = 2/3.\\n\\nPara somar fracções com denominadores diferentes, encontra primeiro um denominador comum. Por exemplo, 1/2 + 1/3 = 3/6 + 2/6 = 5/6.'
+    E'Fracções equivalentes representam a mesma quantidade. Multiplica ou divide o numerador e o denominador pelo mesmo número diferente de zero.\
+\
+Exemplo: 2/3 = 4/6, porque multiplicámos ambos por 2. Para simplificar 12/18, divide ambos pelo máximo divisor comum, 6: 12/18 = 2/3.\
+\
+Para somar fracções com denominadores diferentes, encontra primeiro um denominador comum. Por exemplo, 1/2 + 1/3 = 3/6 + 2/6 = 5/6.'
   ),
   (
     'fotossintese',
     'Fotossíntese: como as plantas produzem alimento',
     'Biologia',
     ARRAY['plantas', 'clorofila', 'luz', 'glicose', 'oxigénio'],
-    E'A fotossíntese é o processo pelo qual plantas, algas e algumas bactérias usam energia luminosa para produzir glicose. Nas plantas, ocorre sobretudo nos cloroplastos, onde a clorofila capta a luz.\\n\\nDe forma simplificada: dióxido de carbono + água + luz → glicose + oxigénio.\\n\\nAs raízes absorvem água, as folhas recebem dióxido de carbono pelos estomas e a luz fornece energia. A glicose armazena energia química; o oxigénio é libertado para o ambiente.'
+    E'A fotossíntese é o processo pelo qual plantas, algas e algumas bactérias usam energia luminosa para produzir glicose. Nas plantas, ocorre sobretudo nos cloroplastos, onde a clorofila capta a luz.\
+\
+De forma simplificada: dióxido de carbono + água + luz → glicose + oxigénio.\
+\
+As raízes absorvem água, as folhas recebem dióxido de carbono pelos estomas e a luz fornece energia. A glicose armazena energia química; o oxigénio é libertado para o ambiente.'
   ),
   (
     'lei-de-ohm',
     'Lei de Ohm e circuitos eléctricos básicos',
     'Física',
     ARRAY['electricidade', 'tensão', 'corrente', 'resistência'],
-    E'A lei de Ohm relaciona tensão (V), corrente (I) e resistência (R): V = R·I. A tensão mede-se em volts, a corrente em ampères e a resistência em ohms.\\n\\nSe uma resistência de 4 Ω está ligada a uma tensão de 12 V, a corrente é I = V/R = 12/4 = 3 A.\\n\\nNum circuito em série, a corrente é igual em todos os componentes e as resistências somam-se. Num circuito em paralelo, a tensão é igual em cada ramo.'
+    E'A lei de Ohm relaciona tensão (V), corrente (I) e resistência (R): V = R·I. A tensão mede-se em volts, a corrente em ampères e a resistência em ohms.\
+\
+Se uma resistência de 4 Ω está ligada a uma tensão de 12 V, a corrente é I = V/R = 12/4 = 3 A.\
+\
+Num circuito em série, a corrente é igual em todos os componentes e as resistências somam-se. Num circuito em paralelo, a tensão é igual em cada ramo.'
   ),
   (
     'regra-de-tres',
     'Regra de três simples com proporcionalidade',
     'Matemática',
     ARRAY['proporção', 'percentagem', 'razão', 'proporcionalidade'],
-    E'A regra de três simples encontra um valor desconhecido quando duas grandezas são proporcionais.\\n\\nExemplo directo: se 3 cadernos custam 900 Kz, 5 custam x. Como o preço aumenta com a quantidade, x = 900 × 5 ÷ 3 = 1.500 Kz.\\n\\nNa proporcionalidade inversa, quando uma grandeza aumenta, a outra diminui. Verifica sempre se a relação é directa ou inversa antes de montar o cálculo.'
+    E'A regra de três simples encontra um valor desconhecido quando duas grandezas são proporcionais.\
+\
+Exemplo directo: se 3 cadernos custam 900 Kz, 5 custam x. Como o preço aumenta com a quantidade, x = 900 × 5 ÷ 3 = 1.500 Kz.\
+\
+Na proporcionalidade inversa, quando uma grandeza aumenta, a outra diminui. Verifica sempre se a relação é directa ou inversa antes de montar o cálculo.'
   )
 ON CONFLICT (slug) DO UPDATE SET
   title = EXCLUDED.title,
@@ -511,10 +537,11 @@ DECLARE
   display_name TEXT;
   account_role public."UserRole";
 BEGIN
+  -- user_metadata is client-editable: only self-service roles are accepted.
+  -- ADMIN and AGENCY must be assigned through a trusted administrative process.
   account_role := CASE upper(COALESCE(NEW.raw_user_meta_data->>'role', 'STUDENT'))
     WHEN 'PARENT' THEN 'PARENT'::public."UserRole"
     WHEN 'TUTOR' THEN 'TUTOR'::public."UserRole"
-    WHEN 'AGENCY' THEN 'AGENCY'::public."UserRole"
     ELSE 'STUDENT'::public."UserRole"
   END;
   display_name := COALESCE(
@@ -881,8 +908,8 @@ BEGIN
   UPDATE public.courses c SET is_published = false, updated_at = now()
   FROM public.tutor_profiles tp
   WHERE tp.user_id = current_user_id AND c.teacher_id = tp.id;
-  UPDATE public.profiles SET role = 'STUDENT'
-  WHERE id = current_user_id AND role::text = 'TUTOR';
+  -- Keep the account role unchanged. Deactivating a tutor profile only
+  -- hides the tutor's listings; it must not convert the account to STUDENT.
 END;
 $$;
 
@@ -982,6 +1009,11 @@ BEGIN
     AND read_at IS NULL;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.handle_mobile_auth_user() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.handle_mobile_auth_user() FROM anon, authenticated;
+REVOKE ALL ON FUNCTION public.handle_mobile_new_message() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.handle_mobile_new_message() FROM anon, authenticated;
 
 REVOKE ALL ON FUNCTION public.search_free_explanations(TEXT, INTEGER) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.search_free_explanations(TEXT, INTEGER) TO anon, authenticated;
