@@ -33,5 +33,5 @@ BEGIN
 END;
 $$;
 
-COMMENT ON FUNCTION public.handle_new_user() IS
+REVOKE ALL ON FUNCTION public.handle_new_user() FROM PUBLIC;\nREVOKE ALL ON FUNCTION public.handle_new_user() FROM anon, authenticated;\n\nCOMMENT ON FUNCTION public.handle_new_user() IS
   'Creates a least-privilege PACA profile; client metadata cannot grant ADMIN or AGENCY roles.';
