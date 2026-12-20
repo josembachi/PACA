@@ -20,6 +20,7 @@ type AuthContextValue = {
     logout: () => Promise<void>;
     signOut: () => Promise<void>;
     sessionExpired: boolean;
+    isReady: boolean;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,12 +36,15 @@ export function useAuth(): AuthContextValue {
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [auth, setAuth] = useState<AuthResponse | null>(null);
     const [sessionExpired, setSessionExpired] = useState(false);
+    const [isReady, setIsReady] = useState(false);
     const supabase = useMemo(() => createClient(), []);
 
     useEffect(() => {
         const {
             data: { subscription },
         } = supabase.auth.onAuthStateChange((event, session) => {
+            // INITIAL_SESSION fires after Supabase reads persisted credentials.
+            setIsReady(true);
             if (session) {
                 const user: AuthenticatedUser = {
                     id: session.user.id,
@@ -154,8 +158,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             logout,
             signOut,
             sessionExpired,
+            isReady,
         }),
-        [auth, login, signIn, register, logout, signOut, sessionExpired],
+        [auth, login, signIn, register, logout, signOut, sessionExpired, isReady],
     );
 
     return (
