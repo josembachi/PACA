@@ -44,50 +44,32 @@ export const profileService = {
    */
   async updateTeacherProfile(userId: string, updates: TutorProfileInput) {
     const supabase = createClient();
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user || user.id !== userId) throw new Error("Cannot update another user's tutor profile");
 
-    // Check if profile exists
-    const { data: existing } = await supabase
-      .from("tutor_profiles")
-      .select("id")
-      .eq("user_id", userId)
-      .single();
+    const { data, error } = await supabase.rpc("upsert_mobile_tutor_profile", {
+      p_bio: updates.bio ?? null,
+      p_subjects: updates.subjects ?? [],
+      p_languages: updates.languages ?? [],
+      p_hourly_rate: updates.hourlyRate ?? null,
+      p_location: updates.location ?? null,
+    });
 
-    if (existing) {
-      const { data, error } = await supabase
-        .from("tutor_profiles")
-        .update(updates)
-        .eq("user_id", userId)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    } else {
-      // Create new teacher profile (Activate Teacher Mode)
-      const { data, error } = await supabase
-        .from("tutor_profiles")
-        .insert({
-          user_id: userId,
-          ...updates,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    }
+    if (error) throw error;
+    return data;
   },
 
   /**
-   * Deactivates teacher mode by removing the tutor profile.
+   * Deactivates teacher mode without deleting the tutor profile or its history.
    */
   async deactivateTeacherMode(userId: string) {
     const supabase = createClient();
-    const { error } = await supabase
-      .from("tutor_profiles")
-      .delete()
-      .eq("user_id", userId);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) throw userError;
+    if (!user || user.id !== userId) throw new Error("Cannot deactivate another user's tutor profile");
 
+    const { error } = await supabase.rpc("deactivate_mobile_tutor_profile");
     if (error) throw error;
     return { success: true };
   },

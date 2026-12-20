@@ -65,7 +65,7 @@ export default function TutorSearchPage() {
           rating,
           updated_at,
           profiles (
-            full_name
+            name
           )
         `, { count: "exact" });
 
@@ -91,7 +91,7 @@ export default function TutorSearchPage() {
       setResult({
         data: (data || []).map((item: any) => ({
           id: item.id,
-          name: item.profiles?.full_name || "Anonymous",
+          name: item.profiles?.name || "Anonymous",
           bio: item.bio,
           subjects: item.subjects,
           location: item.location,

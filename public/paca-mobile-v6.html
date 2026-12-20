@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PACA Mobile v6 • Interface Estilo Microsoft Teams (Fluent 2)</title>
+  <link rel="stylesheet" href="/paca-mobile-v6.css">
+  <script src="/paca-config.js"></script>
+  <script src="/paca-supabase.js"></script>
+  <style>
+    /* ==========================================================================
+       FLUENT 2 DESIGN TOKENS • MICROSOFT TEAMS MOBILE + PACA VERDE OFICIAL
+       ========================================================================== */
+    :root {
+      --paca-brand: #107C41;
+      --paca-brand-dark: #0B5A30;
+      --paca-brand-hover: #0D6937;
+      --paca-brand-tint: #E7F5ED;
+      --paca-accent: #3BB273;
+
+      --bg-app: #F4F6F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EFF2F0;
+      --bg-hover: #E7F0EB;
+
+      --fg-primary: #1F2421;
+      --fg-secondary: #3E4842;
+      --fg-muted: #68756E;
+
+      --stroke-1: #D2DBD6;
+      --stroke-2: #E6ECE8;
+
+      --status-online: #107C10;
+      --status-busy: #C50F1F;
+      --status-away: #D97706;
+
+      --warning-bg: #FEF3C7;
+      --warning-fg: #92400E;
+
+      --bubble-out: #107C41;
+      --bubble-out-fg: #FFFFFF;
+
+      --shadow-card: 0 2px 8px rgba(11, 90, 48, 0.07);
+      --motion-fast: 150ms cubic-bezier(0.33, 0, 0.67, 1);
+      --motion-slide: 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+
+    body.dark {
+      --paca-brand: #3BB273;
+      --paca-brand-dark: #107C41;
+      --paca-brand-hover: #4CC38A;
+      --paca-brand-tint: rgba(59, 178, 115, 0.16);
+
+      --bg-app: #121614;
+      --bg-surface: #1A201D;
+      --bg-subtle: #232B27;
+      --bg-hover: #2A342F;
+
+      --fg-primary: #F2F6F4;
+      --fg-secondary: #C8D2CD;
+      --fg-muted: #8FA097;
+
+      --stroke-1: #313C36;
+      --stroke-2: #242D28;
+
+      --warning-bg: rgba(217, 119, 6, 0.2);
+      --warning-fg: #FCD34D;
+
+      --bubble-out: #107C41;
+      --bubble-out-fg: #FFFFFF;
+
+      --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top left, #0B5A30 0%, #09120D 100%);
+      color: var(--fg-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Moldura Mobile Responsiva */
+    .phone-frame {
+      width: 100vw;
+      height: 100dvh;
+      background: var(--bg-app);
+      color: var(--fg-primary);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      transition: background var(--motion-fast), color var(--motion-fast);
+    }
+
+    @media (min-width: 480px) {
+      .phone-frame {
+        width: 416px;
+        height: 880px;
+        max-height: 95dvh;
+        border-radius: 36px;
+        border: 8px solid #1E2822;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .native-app .system-status { display: none; }
+
+    /* Utilitários Semânticos */
+    .bg-app { background-color: var(--bg-app); }
+    .bg-surface { background-color: var(--bg-surface); }
+    .bg-subtle { background-color: var(--bg-subtle); }
+    .bg-brand { background-color: var(--paca-brand); }
+    .bg-brand-dark { background-color: var(--paca-brand-dark); }
+    .bg-brand-tint { background-color: var(--paca-brand-tint); }
+
+    .text-primary { color: var(--fg-primary); }
+    .text-secondary { color: var(--fg-secondary); }
+    .text-muted { color: var(--fg-muted); }
+    .text-brand { color: var(--paca-brand); }
+
+    .border-s1 { border-color: var(--stroke-1); }
+    .border-s2 { border-color: var(--stroke-2); }
+    .border-brand { border-color: var(--paca-brand); }
+
+    .pressable {
+      transition: transform 90ms ease, background-color var(--motion-fast), opacity var(--motion-fast);
+      cursor: pointer;
+      user-select: none;
+    }
+    .pressable:active { transform: scale(0.97); opacity: 0.88; }
+    .row-hover:hover { background-color: var(--bg-hover); }
+
+    /* Camadas Deslizantes (Thread, Chamada, Modal) */
+    .slide-panel {
+      position: absolute;
+      inset: 0;
+      background-color: var(--bg-app);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform var(--motion-slide);
+    }
+    .slide-panel.open { transform: translateX(0); }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-height: 86%;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--stroke-1);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .call-pulse { animation: pulseRing 2s infinite; }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" id="app">
+
+    <!-- ======================================================================
+         1. BARRA DE ESTADO DO SISTEMA + BANNER OFFLINE
+         ====================================================================== -->
+    <div class="system-status flex items-center justify-between px-5 pt-2 pb-1 bg-surface text-[11px] font-semibold select-none shrink-0 z-20">
+      <div class="flex items-center gap-1.5">
+        <span id="appClock" aria-label="Hora local"></span>
+        <span class="px-1.5 py-0.5 rounded-full bg-brand-tint text-brand text-[10px] font-bold">PACA v6</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="netStatusChip" class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 text-[10px] font-bold">Online</span>
+      </div>
+    </div>
+
+    <div id="backendStatusBanner" class="hidden px-4 py-2 text-xs font-semibold shrink-0 z-20" role="status" style="background: var(--warning-bg); color: var(--warning-fg);"></div>
+
+    <!-- ======================================================================
+         2. CABEÇALHO SUPERIOR ESTILO MICROSOFT TEAMS (FLUENT 2)
+         ====================================================================== -->
+    <header class="flex items-center justify-between px-3.5 py-2.5 bg-surface border-b border-s1 shrink-0 gap-2 z-10">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Avatar JM com indicador de presença clicável -->
+        <button onclick="openProfileModal()" class="relative w-9 h-9 rounded-full bg-brand text-white font-bold text-xs flex items-center justify-center shrink-0 pressable shadow-xs" title="Perfil, presença e modo">
+          JM
+          <span id="presenceDot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[var(--bg-surface)]" style="background: var(--status-online);"></span>
+        </button>
+
+        <div class="min-w-0">
+          <div id="headerTitle" class="text-[17px] font-bold leading-tight truncate">Chat</div>
+          <div class="flex items-center gap-1.5 text-[11px] text-muted mt-0.5">
+            <!-- Pílula rápida alternável entre Modo Aluno e Modo Professor -->
+            <button id="roleBadge" onclick="quickToggleRole()" class="px-2 py-0.2 rounded-full bg-brand-tint text-brand font-bold text-[10px] pressable" title="Tocar para alternar Modo Aluno / Modo Professor">
+              Modo Aluno
+            </button>
+            <span id="presenceLabel" class="truncate">Disponível</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Botão '+ Publicar' (visível no Modo Professor) -->
+        <button id="studioTopBtn" onclick="openStudioModal()" class="hidden px-2.5 py-1.5 rounded-lg bg-subtle border border-s1 text-primary text-xs font-bold pressable">
+          + Publicar
+        </button>
+        <!-- Botão de saldo rápido da Carteira -->
+        <button id="headerWalletBtn" onclick="switchTab('wallet')" class="px-2.5 py-1.5 rounded-lg bg-brand text-white text-xs font-bold pressable shadow-xs" title="Abrir Carteira PACA">
+          48.500 Kz
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         3. ÁREA PRINCIPAL ROLÁVEL
+         ====================================================================== -->
+    <main id="contentArea" class="flex-1 min-h-0 overflow-y-auto no-scrollbar p-3.5 space-y-3.5"></main>
+
+    <!-- ======================================================================
+         4. BARRA DE NAVEGAÇÃO INFERIOR FIXA (5 ABAS)
+         ====================================================================== -->
+    <nav class="grid grid-cols-5 bg-surface border-t border-s1 pt-1.5 pb-2 px-1 shrink-0 z-10 select-none">
+      <button onclick="switchTab('activity')" data-tab="activity" class="nav-btn relative flex flex-col items-center justify-center py-1 gap-0.5 text-muted text-[11px] font-semibold pressable">
+        <span id="activityDot" class="hidden absolute top-0.5 right-4 min-w-[16px] h-4 px-1 rounded-full bg-[#C50F1F] text-white text-[9px] font-bold flex items-center justify-center">2</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Atividade</span>
+      </button>
+
+      <button onclick="switchTab('chat')" data-tab="chat" class="nav-btn active relative flex flex-col items-center justify-center py-1 gap-0.5 text-brand text-[11px] font-bold pressable">
+        <span id="chatUnreadDot" class="absolute top-0.5 right-4 min-w-[16px] h-4 px-1 rounded-full bg-[#C50F1F] text-white text-[9px] font-bold flex items-center justify-center">3</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.48 1.18 4.72 3.09 6.32-.16 1.12-.63 2.27-1.35 3.16a.5.5 0 0 0 .45.81c1.73-.18 3.41-.82 4.65-1.69 1.01.26 2.07.4 3.16.4 5.52 0 10-3.92 10-8.75S17.52 3 12 3z"/></svg>
+        <span>Chat</span>
+      </button>
+
+      <button onclick="switchTab('wallet')" data-tab="wallet" class="nav-btn relative flex flex-col items-center justify-center py-1 gap-0.5 text-muted text-[11px] font-semibold pressable">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+        <span>Carteira</span>
+      </button>
+
+      <button onclick="switchTab('calendar')" data-tab="calendar" class="nav-btn relative flex flex-col items-center justify-center py-1 gap-0.5 text-muted text-[11px] font-semibold pressable">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Calendário</span>
+      </button>
+
+      <button onclick="switchTab('more')" data-tab="more" class="nav-btn relative flex flex-col items-center justify-center py-1 gap-0.5 text-muted text-[11px] font-semibold pressable">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        <span>Mais</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         5. THREAD / CONVERSA ESTILO TEAMS (3 ABAS INTERNAS + PROPOSTAS + REACÇÕES)
+         ====================================================================== -->
+    <section id="threadView" class="slide-panel">
+      <div class="flex items-center justify-between px-3 py-2.5 bg-surface border-b border-s1 shrink-0 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="closeThread()" class="px-2.5 py-1.5 rounded-lg bg-subtle border border-s1 text-xs font-bold text-primary pressable shrink-0">← Voltar</button>
+          <div class="min-w-0">
+            <div id="threadTitle" class="text-[15px] font-bold truncate">Conversa</div>
+            <div id="threadSub" class="text-[11px] text-muted truncate">Turma PACA</div>
+          </div>
+        </div>
+        <button onclick="openCall(state.activeThreadId)" class="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-bold flex items-center gap-1 pressable shrink-0">
+          <span>📹</span>
+          <span>Ao vivo</span>
+        </button>
+      </div>
+
+      <!-- 3 Abas Internas: Publicações | Ficheiros | Sobre & Tarifa -->
+      <div class="grid grid-cols-3 bg-surface border-b border-s1 shrink-0">
+        <button onclick="setThreadSubtab('posts')" data-sub="posts" class="subtab-btn py-2.5 text-xs font-bold border-b-2 border-brand text-brand pressable">Publicações</button>
+        <button onclick="setThreadSubtab('files')" data-sub="files" class="subtab-btn py-2.5 text-xs font-bold border-b-2 border-transparent text-muted pressable">Ficheiros</button>
+        <button onclick="setThreadSubtab('about')" data-sub="about" class="subtab-btn py-2.5 text-xs font-bold border-b-2 border-transparent text-muted pressable">Sobre & Tarifa</button>
+      </div>
+
+      <div id="threadMessages" class="flex-1 min-h-0 overflow-y-auto no-scrollbar p-3.5 space-y-3"></div>
+
+      <!-- Barra de Envio / Compositor -->
+      <div id="threadComposer" class="flex items-center gap-1.5 px-3 py-2 bg-surface border-t border-s1 shrink-0">
+        <button onclick="sendProposalCard()" class="px-2.5 py-1.5 rounded-lg bg-brand-tint text-brand text-xs font-bold pressable shrink-0" title="Enviar proposta de aula">+ Aula</button>
+        <button onclick="attachSampleFile()" class="w-8 h-8 rounded-lg bg-subtle border border-s1 text-xs flex items-center justify-center pressable shrink-0" title="Anexar PDF">📎</button>
+        <input id="composerInput" type="text" placeholder="Escrever mensagem no PACA..." onkeydown="if(event.key==='Enter') sendMessage()" class="flex-1 bg-subtle border border-s1 rounded-full px-3.5 py-1.5 text-[13px] text-primary focus:outline-none" />
+        <button onclick="sendMessage()" class="px-3 py-1.5 rounded-full bg-brand text-white text-xs font-bold pressable shrink-0">Enviar</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         6. SALA DE AULA / CHAMADA AO VIVO INTERATIVA
+         ====================================================================== -->
+    <section id="callView" class="slide-panel !bg-[#0E1712] text-white justify-between p-5 z-40">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 text-[11px] font-bold">CHAMADA INDISPONÍVEL • PACA</span>
+          <span id="callTimer" class="text-xs font-mono text-gray-300">—</span>
+        </div>
+        <h2 id="callTitle" class="text-xl font-bold mt-3">Chamadas ao vivo indisponíveis</h2>
+        <p id="callStatusSubtitle" class="text-xs text-amber-100 mt-1">A integração de áudio e vídeo ainda não está configurada.</p>
+      </div>
+
+      <div class="flex flex-col items-center text-center my-auto">
+        <div class="w-24 h-24 rounded-3xl bg-white/10 flex items-center justify-center text-2xl font-extrabold mb-4">PACA</div>
+        <p class="text-sm font-semibold">Nenhuma chamada foi iniciada.</p>
+        <p class="mt-2 text-xs text-gray-300">A chamada só ficará disponível após configurar um serviço de áudio e vídeo.</p>
+      </div>
+
+      <div class="flex items-center justify-center gap-3 pb-3">
+        <button id="micBtn" type="button" disabled aria-disabled="true" class="px-4 py-3 rounded-full bg-white/10 text-xs font-bold opacity-50 cursor-not-allowed">🎙️ Mic indisponível</button>
+        <button id="camBtn" type="button" disabled aria-disabled="true" class="px-4 py-3 rounded-full bg-white/10 text-xs font-bold opacity-50 cursor-not-allowed">📹 Câmara indisponível</button>
+        <button onclick="closeCall()" class="px-5 py-3 rounded-full bg-white/20 text-xs font-bold pressable shadow-lg">Fechar</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         7. MODAL DINÂMICO & TOAST DE FEEDBACK
+         ====================================================================== -->
+    <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+      <div id="modalCard" class="modal-card space-y-3"></div>
+    </div>
+
+    <div id="toast" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-brand-dark text-white text-xs font-semibold shadow-lg z-50 whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // REGRA DO PACA: Gratuito (0 Kz) OU Pago livremente a partir de 500 Kz
+    // ========================================================================
+    const MIN_PAID_PRICE = 500;
+
+    if (window.Capacitor?.isNativePlatform?.()) {
+      document.body.classList.add("native-app");
+    }
+
+    const state = {
+      tab: "chat",
+      role: "student", // "student" | "teacher"
+      dark: false,
+      hideBalance: false,
+      presence: "online",
+      search: "",
+      typeFilter: "all",
+      priceFilter: "all",
+      favoritesOpen: true,
+      chatsOpen: true,
+      activeThreadId: null,
+      threadSubtab: "posts",
+      callState: { mic: true, cam: true },
+      callTimerInterval: null,
+      callSeconds: 0,
+      backendError: null,
+      freeSearch: "",
+      freeExplanations: [],
+      freeSearchError: null,
+      freeSearchLoading: false,
+
+      wallet: {
+        available: null,
+        escrow: null,
+        earned: null,
+        iban: null,
+        transactions: []
+      },
+
+      publications: [],
+      threads: [],
+      activities: [],
+      schedule: []
+    };
+
+    // ========================================================================
+    // UTILITÁRIOS DE FORMATAÇÃO E NOTIFICAÇÃO
+    // ========================================================================
+    function formatKz(val) {
+      const num = Number(val || 0);
+      const abs = Math.abs(num).toLocaleString("pt-PT");
+      return `${num < 0 ? "-" : ""}${abs} Kz`;
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+
+    function showProductionUnavailable() {
+      showToast("Serviço indisponível: nenhuma alteração foi guardada.");
+    }
+
+    async function checkProductionBackend() {
+      const banner = document.getElementById("backendStatusBanner");
+      try {
+        const { error } = await pacaSupabase.from("profiles").select("id").limit(0);
+        if (!error) {
+          state.backendError = null;
+          banner.classList.add("hidden");
+          return;
+        }
+        state.backendError = error.code === "PGRST205"
+          ? "Backend PACA incompleto: as tabelas de produção ainda não estão instaladas."
+          : "Não foi possível validar o backend PACA. Os dados e operações estão bloqueados.";
+      } catch {
+        state.backendError = "Não foi possível contactar o backend PACA. Os dados e operações estão bloqueados.";
+      }
+      banner.textContent = state.backendError;
+      banner.classList.remove("hidden");
+    }
+
+    function updateSystemStatus() {
+      const clock = document.getElementById("appClock");
+      const chip = document.getElementById("netStatusChip");
+      if (clock) {
+        clock.textContent = new Intl.DateTimeFormat("pt-AO", {
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(new Date());
+      }
+      if (chip) {
+        const online = navigator.onLine;
+        chip.textContent = online ? "Online" : "Sem rede";
+        chip.className = online
+          ? "px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 text-[10px] font-bold"
+          : "px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 text-[10px] font-bold";
+      }
+    }
+
+    function toggleOffline() {
+      updateSystemStatus();
+      showToast(navigator.onLine ? "Ligação de rede ativa" : "Sem ligação à internet.");
+    }
+
+    function toggleDark() {
+      state.dark = !state.dark;
+      document.body.classList.toggle("dark", state.dark);
+      render();
+      showToast(state.dark ? "Modo Escuro (Fluent 2) ativo" : "Modo Claro ativo");
+    }
+
+    function quickToggleRole() {
+      setRole(state.role === "student" ? "teacher" : "student");
+    }
+
+    function setRole(role) {
+      state.role = role;
+      document.getElementById("roleBadge").textContent = role === "teacher" ? "Modo Professor" : "Modo Aluno";
+      document.getElementById("studioTopBtn").classList.toggle("hidden", role !== "teacher");
+      showToast(role === "teacher" ? "Vista de professor ativa; permissões dependem da conta" : "Vista de aluno ativa");
+      render();
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle("active", active);
+        btn.classList.toggle("text-brand", active);
+        btn.classList.toggle("font-bold", active);
+        btn.classList.toggle("text-muted", !active);
+      });
+      const titles = {
+        activity: "Atividade",
+        chat: "Chat",
+        wallet: "Carteira PACA",
+        calendar: "Calendário",
+        more: "Mais"
+      };
+      document.getElementById("headerTitle").textContent = titles[tab] || "PACA";
+      render();
+    }
+
+    function updateBadges() {
+      const btn = document.getElementById("headerWalletBtn");
+      btn.textContent = state.hideBalance ? "•••• Kz" : state.wallet.available == null ? "— Kz" : formatKz(state.wallet.available);
+
+      const totalUnread = state.threads.filter(t => !t.archived).reduce((acc, t) => acc + (t.unread || 0), 0);
+      const chatDot = document.getElementById("chatUnreadDot");
+      chatDot.classList.toggle("hidden", totalUnread <= 0);
+      chatDot.textContent = totalUnread;
+
+      const actUnread = state.activities.filter(a => a.unread).length;
+      const actDot = document.getElementById("activityDot");
+      actDot.classList.toggle("hidden", actUnread <= 0);
+      actDot.textContent = actUnread;
+    }
+
+    function render() {
+      updateBadges();
+      document.getElementById("roleBadge").textContent = state.role === "teacher" ? "Modo Professor" : "Modo Aluno";
+      document.getElementById("studioTopBtn").classList.toggle("hidden", state.role !== "teacher");
+
+      const area = document.getElementById("contentArea");
+      if (state.tab === "chat") area.innerHTML = renderChatTab();
+      else if (state.tab === "wallet") area.innerHTML = renderWalletTab();
+      else if (state.tab === "calendar") area.innerHTML = renderCalendarTab();
+      else if (state.tab === "activity") area.innerHTML = renderActivityTab();
+      else area.innerHTML = renderMoreTab();
+    }
+
+    // ========================================================================
+    // ABA 1: CHAT (PESQUISA + MODALIDADES + <SELECT> DE PREÇOS + ACÇÕES RÁPIDAS)
+    // ========================================================================
+    function matchPriceFilter(item) {
+      const p = state.priceFilter;
+      if (p === "all") return true;
+      if (p === "free") return Boolean(item.isFree) || Number(item.price) === 0;
+      if (p === "paid") return !item.isFree && Number(item.price) >= MIN_PAID_PRICE;
+      if (p === "500_1000") return !item.isFree && Number(item.price) >= 500 && Number(item.price) <= 1000;
+      if (p === "above_1000") return !item.isFree && Number(item.price) > 1000;
+      return true;
+    }
+
+    function renderChatTab() {
+      const q = state.search.trim().toLowerCase();
+      const visible = state.threads.filter(t => {
+        if (t.archived) return false;
+        if (q && !t.name.toLowerCase().includes(q) && !t.preview.toLowerCase().includes(q)) return false;
+        if (state.typeFilter !== "all" && t.type !== state.typeFilter) return false;
+        return matchPriceFilter(t);
+      });
+
+      const favs = visible.filter(t => t.favorite);
+      const others = visible.filter(t => !t.favorite);
+
+      const typeLabelMap = { live: "Ao vivo", course: "Curso", service: "Serviço" };
+
+      const renderRow = (t) => {
+        const initials = t.name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+        const priceBadge = t.isFree || t.price === 0
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600">Gratuito (0 Kz)</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-tint text-brand">${formatKz(t.price)}</span>`;
+
+        return `
+          <div onclick="openThread('${escapeHTML(t.id)}')" class="flex items-start gap-2.5 p-2.5 rounded-xl bg-surface border border-s2 row-hover pressable shadow-xs">
+            <div class="w-11 h-11 rounded-xl bg-brand-tint text-brand font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+              ${escapeHTML(initials)}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-[14px] font-bold truncate">${escapeHTML(t.name)}</div>
+                <span class="text-[11px] text-muted shrink-0">${escapeHTML(t.time)}</span>
+              </div>
+              <p class="text-xs text-secondary truncate mt-0.5">${escapeHTML(t.preview)}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                ${priceBadge}
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-subtle text-secondary">${escapeHTML(typeLabelMap[t.type] || t.type)}</span>
+                ${t.muted && !t.isCourseListing ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-subtle text-muted">🔇 Silenciado</span>` : ""}
+              </div>
+              ${t.isCourseListing ? "" : `
+                <div class="flex flex-wrap gap-1.5 mt-2" onclick="event.stopPropagation()">
+                  <button onclick="markRead('${escapeHTML(t.id)}')" class="px-2 py-0.5 rounded bg-subtle border border-s1 text-[11px] font-semibold text-secondary pressable">Marcar lida</button>
+                  <button onclick="toggleMute('${escapeHTML(t.id)}')" class="px-2 py-0.5 rounded bg-subtle border border-s1 text-[11px] font-semibold text-secondary pressable">${t.muted ? "Ativar som" : "Silenciar"}</button>
+                  <button onclick="archiveThread('${escapeHTML(t.id)}')" class="px-2 py-0.5 rounded bg-subtle border border-s1 text-[11px] font-semibold text-secondary pressable">Arquivar</button>
+                </div>
+              `}
+            </div>
+            ${t.unread ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full bg-brand text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-1">${t.unread}</span>` : ""}
+          </div>
+        `;
+      };
+
+      return `
+        <section class="space-y-2.5">
+          <div>
+            <h2 class="text-sm font-bold">Explicações gratuitas</h2>
+            <p class="text-xs text-muted mt-0.5">Pesquisa materiais educativos gratuitos, sem cartão.</p>
+          </div>
+          <div class="flex items-center gap-2 bg-surface border border-s1 rounded-xl px-3 py-2">
+            <span class="text-xs">🔎</span>
+            <input type="search" value="${escapeHTML(state.freeSearch)}" oninput="searchFreeExplanations(this.value)" placeholder="Pesquisar Matemática, Física, Biologia..." aria-label="Pesquisar explicações gratuitas" class="flex-1 bg-transparent text-[13px] text-primary focus:outline-none" />
+          </div>
+          <div id="freeExplanationResults" class="space-y-2">${renderFreeExplanations()}</div>
+        </section>
+
+        <!-- Barra de Pesquisa + Refresh -->
+        <div class="flex items-center gap-2 bg-surface border border-s1 rounded-xl px-3 py-2">
+          <span class="text-xs">🔍</span>
+          <input type="text" value="${state.search}" oninput="state.search=this.value; render();" placeholder="Pesquisar turmas, professores ou cursos..." class="flex-1 bg-transparent text-[13px] text-primary focus:outline-none" />
+          <button onclick="checkProductionBackend()" class="px-2 py-0.5 rounded bg-subtle border border-s1 text-xs font-bold text-secondary pressable" title="Verificar backend">↻</button>
+        </div>
+
+        <!-- Chips de Modalidade + Filtro Compacto <select> de Preço -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button onclick="state.typeFilter='all'; render();" class="px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap pressable ${state.typeFilter==='all' ? 'bg-brand text-white border-brand' : 'bg-surface text-secondary border-s1'}">Tudo</button>
+          <button onclick="state.typeFilter='live'; render();" class="px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap pressable ${state.typeFilter==='live' ? 'bg-brand text-white border-brand' : 'bg-surface text-secondary border-s1'}">Ao vivo</button>
+          <button onclick="state.typeFilter='course'; render();" class="px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap pressable ${state.typeFilter==='course' ? 'bg-brand text-white border-brand' : 'bg-surface text-secondary border-s1'}">Cursos</button>
+          <button onclick="state.typeFilter='service'; render();" class="px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap pressable ${state.typeFilter==='service' ? 'bg-brand text-white border-brand' : 'bg-surface text-secondary border-s1'}">Serviços</button>
+
+          <select aria-label="Filtrar por preço" onchange="state.priceFilter=this.value; render();" class="px-2.5 py-1 rounded-full text-xs font-bold bg-surface text-primary border border-s1 outline-none cursor-pointer">
+            <option value="all" ${state.priceFilter==='all'?'selected':''}>Preço: Todos</option>
+            <option value="free" ${state.priceFilter==='free'?'selected':''}>Gratuito (0 Kz)</option>
+            <option value="paid" ${state.priceFilter==='paid'?'selected':''}>Pagos (500 Kz+)</option>
+            <option value="500_1000" ${state.priceFilter==='500_1000'?'selected':''}>500 – 1.000 Kz</option>
+            <option value="above_1000" ${state.priceFilter==='above_1000'?'selected':''}>Acima de 1.000 Kz</option>
+          </select>
+        </div>
+
+        <!-- Secção Recolhível: Favoritos -->
+        <div onclick="state.favoritesOpen=!state.favoritesOpen; render();" class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted cursor-pointer select-none pt-1">
+          <span>Favoritos (${favs.length})</span>
+          <span>${state.favoritesOpen ? "▾" : "▸"}</span>
+        </div>
+        ${state.favoritesOpen ? `<div class="space-y-2">${favs.length ? favs.map(renderRow).join("") : `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-muted">Sem favoritos neste filtro.</div>`}</div>` : ""}
+
+        <!-- Secção Recolhível: Conversas e Turmas -->
+        <div onclick="state.chatsOpen=!state.chatsOpen; render();" class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted cursor-pointer select-none pt-1">
+          <span>Conversas e Cursos Gratuitos (${others.length})</span>
+          <span>${state.chatsOpen ? "▾" : "▸"}</span>
+        </div>
+        ${state.chatsOpen ? `<div class="space-y-2">${others.length ? others.map(renderRow).join("") : `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-muted">Nenhuma conversa encontrada.</div>`}</div>` : ""}
+      `;
+    }
+
+    function renderFreeExplanations() {
+      if (state.freeSearchLoading) {
+        return `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-muted">A pesquisar explicações…</div>`;
+      }
+      if (state.freeSearchError) {
+        return `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-red-700">${escapeHTML(state.freeSearchError)}</div>`;
+      }
+      if (!state.freeExplanations.length) {
+        return `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-muted">${state.freeSearch ? "Nenhuma explicação encontrada para esta pesquisa." : "Não foi possível carregar explicações gratuitas."}</div>`;
+      }
+
+      return state.freeExplanations.map(item => `
+        <button type="button" onclick="openFreeExplanation('${escapeHTML(item.id)}')" class="w-full text-left p-3 rounded-xl bg-surface border border-s1 shadow-xs pressable">
+          <span class="block text-[13px] font-bold text-primary">${escapeHTML(item.title)}</span>
+          <span class="block text-[11px] text-muted mt-1">${escapeHTML(item.subject)} · Gratuito</span>
+          <span class="block text-xs text-secondary mt-1 line-clamp-2">${escapeHTML(item.content)}</span>
+        </button>
+      `).join("");
+    }
+
+    let freeSearchTimer;
+    let freeSearchRequest = 0;
+
+    function searchFreeExplanations(searchTerm = "") {
+      state.freeSearch = searchTerm;
+      state.freeSearchError = null;
+      state.freeSearchLoading = true;
+      const requestId = ++freeSearchRequest;
+      clearTimeout(freeSearchTimer);
+      const results = document.getElementById("freeExplanationResults");
+      if (results) results.innerHTML = renderFreeExplanations();
+
+      freeSearchTimer = setTimeout(async () => {
+        try {
+          const { data, error } = await pacaSupabase.rpc("search_free_explanations", {
+            p_search: searchTerm.trim(),
+            p_limit: 20
+          });
+          if (error) throw error;
+          if (requestId !== freeSearchRequest) return;
+          state.freeExplanations = data || [];
+        } catch (error) {
+          if (requestId !== freeSearchRequest) return;
+          state.freeExplanations = [];
+          state.freeSearchError = "Não foi possível pesquisar. Verifica a ligação e a instalação do banco de dados.";
+          console.error("Free explanation search failed:", error);
+        } finally {
+          if (requestId === freeSearchRequest) {
+            state.freeSearchLoading = false;
+            const currentResults = document.getElementById("freeExplanationResults");
+            if (currentResults) currentResults.innerHTML = renderFreeExplanations();
+          }
+        }
+      }, searchTerm.trim() ? 250 : 0);
+    }
+
+    function openFreeExplanation(id) {
+      const explanation = state.freeExplanations.find(item => item.id === id);
+      if (!explanation) return;
+      openModal(`
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-base font-bold">${escapeHTML(explanation.title)}</div>
+          <button onclick="closeModal()" class="text-xs font-bold text-muted pressable" aria-label="Fechar">✕</button>
+        </div>
+        <div class="text-xs font-semibold text-brand">${escapeHTML(explanation.subject)} · Gratuito</div>
+        <div class="max-h-[60vh] overflow-y-auto text-[13px] leading-relaxed text-primary whitespace-pre-wrap">${escapeHTML(explanation.content)}</div>
+        <div class="text-[11px] text-muted">Fonte: ${escapeHTML(explanation.source_label)}</div>
+      `);
+    }
+
+    // ========================================================================
+    // ABA 2: CARTEIRA PACA (DISPONÍVEL, CATIVO, GANHOS, OCULTAR, ACÇÕES, EXTRATO)
+    // ========================================================================
+    function renderWalletTab() {
+      const balText = state.hideBalance ? "•••••••• Kz" : state.wallet.available == null ? "Indisponível" : formatKz(state.wallet.available);
+      const escrowText = state.hideBalance ? "•••• Kz" : state.wallet.escrow == null ? "—" : formatKz(state.wallet.escrow);
+      const earnedText = state.hideBalance ? "•••• Kz" : state.wallet.earned == null ? "—" : formatKz(state.wallet.earned);
+
+      return `
+        <!-- Cartão Principal Verde Esmeralda PACA -->
+        <div class="rounded-2xl p-4 text-white shadow-md space-y-3" style="background: linear-gradient(135deg, #0B5A30 0%, #107C41 65%, #189652 100%);">
+          <div class="flex items-center justify-between text-[11px] font-bold tracking-wider uppercase text-emerald-100">
+            <span>Saldo Disponível • PACA</span>
+            <button onclick="state.hideBalance=!state.hideBalance; render();" class="px-2.5 py-1 rounded-full bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold pressable">
+              ${state.hideBalance ? "👁️ Mostrar saldo" : "🙈 Ocultar saldo"}
+            </button>
+          </div>
+
+          <div class="text-[28px] font-extrabold tracking-tight leading-none">${balText}</div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div class="rounded-xl bg-white/15 p-2.5">
+              <span class="block text-[11px] text-emerald-100">Saldo Cativo (Em Aula)</span>
+              <strong class="text-sm font-bold">${escrowText}</strong>
+            </div>
+            <div class="rounded-xl bg-white/15 p-2.5">
+              <span class="block text-[11px] text-emerald-100">Ganhos Acumulados</span>
+              <strong class="text-sm font-bold">${earnedText}</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Acções Rápidas -->
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <button disabled title="Integração de pagamentos não configurada" class="p-2.5 rounded-xl bg-surface border border-s1 flex flex-col items-center gap-1 opacity-50 cursor-not-allowed">
+            <span class="w-8 h-8 rounded-full bg-brand text-white font-bold flex items-center justify-center text-base">+</span>
+            <span class="text-[11px] font-bold">Carregar</span>
+          </button>
+          <button disabled title="Integração de pagamentos não configurada" class="p-2.5 rounded-xl bg-surface border border-s1 flex flex-col items-center gap-1 opacity-50 cursor-not-allowed">
+            <span class="w-8 h-8 rounded-full bg-brand-tint text-brand font-bold flex items-center justify-center text-sm">↑</span>
+            <span class="text-[11px] font-bold">Levantar</span>
+          </button>
+          <button disabled title="Integração de pagamentos não configurada" class="p-2.5 rounded-xl bg-surface border border-s1 flex flex-col items-center gap-1 opacity-50 cursor-not-allowed">
+            <span class="w-8 h-8 rounded-full bg-brand-tint text-brand font-bold flex items-center justify-center text-sm">⇄</span>
+            <span class="text-[11px] font-bold">Pagar Aula</span>
+          </button>
+          <button disabled title="IBAN não configurado" class="p-2.5 rounded-xl bg-surface border border-s1 flex flex-col items-center gap-1 opacity-50 cursor-not-allowed">
+            <span class="w-8 h-8 rounded-full bg-brand-tint text-brand font-bold flex items-center justify-center text-xs">🏦</span>
+            <span class="text-[11px] font-bold">IBAN</span>
+          </button>
+        </div>
+
+        <!-- Libertar Saldo Cativo -->
+        ${state.wallet.escrow > 0 ? `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-surface border border-s1 shadow-xs">
+            <div>
+              <div class="text-xs font-bold">Libertar saldo cativo</div>
+              <div class="text-[11px] text-muted">Confirmar conclusão de aula (${formatKz(state.wallet.escrow)})</div>
+            </div>
+            <button onclick="releaseEscrow()" class="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-bold pressable shrink-0">Libertar</button>
+          </div>
+        ` : ""}
+
+        <!-- Extrato de Movimentos Clicável -->
+        <div class="p-3.5 rounded-xl bg-surface border border-s1 shadow-xs">
+          <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-muted mb-2">
+            <span>Movimentos Recentes</span>
+            <span>Extrato</span>
+          </div>
+          <div class="divide-y divide-[var(--stroke-2)]">
+            ${state.wallet.transactions.map(tx => {
+              const colorClass = tx.type === "in" ? "text-emerald-600" : tx.type === "escrow" ? "text-amber-600" : "text-red-600";
+              return `
+                <div onclick="showTxDetail('${tx.id}')" class="flex items-center justify-between py-2.5 row-hover px-1 rounded-lg pressable">
+                  <div class="min-w-0 pr-2">
+                    <div class="text-[13px] font-bold truncate">${tx.title}</div>
+                    <div class="text-[11px] text-muted">${tx.date} • ${tx.status}</div>
+                  </div>
+                  <div class="text-[13px] font-bold shrink-0 ${colorClass}">
+                    ${state.hideBalance ? "•••• Kz" : (tx.amount > 0 ? "+" : "") + formatKz(tx.amount)}
+                  </div>
+                </div>
+              `;
+            }).join("") || `<div class="py-3 text-xs text-muted">Extrato indisponível: ainda não há dados de produção carregados.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // ABA 3: CALENDÁRIO (+ AGENDAR, ENTRAR NA SALA, CONFIRMAR, REAGENDAR)
+    // ========================================================================
+    function renderCalendarTab() {
+      return `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Sessões de estudo agendadas</span>
+          <button onclick="openScheduleModal()" class="px-3 py-1.5 rounded-lg bg-brand text-white text-xs font-bold pressable">+ Agendar</button>
+        </div>
+
+        <div class="space-y-2.5">
+          ${state.schedule.map(s => `
+            <div class="p-3.5 rounded-xl bg-surface border border-s1 border-l-4 border-l-[var(--paca-brand)] shadow-xs space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold">${escapeHTML(s.title)}</div>
+                  <div class="text-xs text-muted mt-0.5">${escapeHTML(s.when)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${s.status === "COMPLETED" ? 'bg-emerald-500/15 text-emerald-600' : 'bg-brand-tint text-brand'}">${s.status === "COMPLETED" ? "Concluída" : s.status === "CANCELLED" ? "Cancelada" : "Agendada"}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${s.status === "SCHEDULED" ? `<button onclick="confirmSchedule('${escapeHTML(s.id)}')" class="px-3 py-1 rounded-lg bg-brand text-white text-xs font-bold pressable">Concluir</button>` : ""}
+                ${s.status !== "CANCELLED" ? `<button onclick="rescheduleItem('${escapeHTML(s.id)}')" class="px-2.5 py-1 rounded-lg bg-subtle border border-s1 text-xs font-semibold text-secondary pressable">Reagendar</button>` : ""}
+                ${s.status === "SCHEDULED" ? `<button onclick="cancelSchedule('${escapeHTML(s.id)}')" class="px-2.5 py-1 rounded-lg bg-subtle border border-s1 text-xs font-semibold text-secondary pressable">Cancelar</button>` : ""}
+              </div>
+            </div>
+          `).join("") || `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-muted">Agenda indisponível: ainda não há dados de produção carregados.</div>`}
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // ABA 4: ATIVIDADE
+    // ========================================================================
+    function renderActivityTab() {
+      return `
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Notificações Recentes</span>
+          ${state.activities.some(activity => activity.unread) ? `<button onclick="markAllNotificationsRead()" class="text-xs font-bold text-brand pressable">Marcar lidas</button>` : ""}
+        </div>
+        <div class="space-y-2">
+          ${state.activities.map(a => `
+            <div onclick="markNotificationRead('${escapeHTML(a.id)}')" class="p-3 rounded-xl bg-surface border border-s1 shadow-xs flex items-start justify-between gap-2 pressable ${a.unread ? 'border-l-4 border-l-[var(--paca-brand)]' : ''}">
+              <div>
+                <div class="text-[13px] font-semibold">${escapeHTML(a.text)}</div>
+                <div class="text-[11px] text-muted mt-1">${escapeHTML(a.time)}</div>
+              </div>
+              ${a.unread ? `<span class="w-2.5 h-2.5 rounded-full bg-brand mt-1 shrink-0"></span>` : ""}
+            </div>
+          `).join("") || `<div class="p-3 rounded-xl bg-surface border border-s1 text-xs text-muted">Notificações indisponíveis: ainda não há dados de produção carregados.</div>`}
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // ABA 5: MAIS (ALTERNÂNCIA ALUNO/PROFESSOR, ESTÚDIO, DARK MODE, OFFLINE)
+    // ========================================================================
+    function renderMoreTab() {
+      return `
+        <div class="p-3.5 rounded-xl bg-surface border border-s1 shadow-xs space-y-2.5">
+          <div class="text-sm font-bold">Papel na Plataforma Aberta PACA</div>
+          <p class="text-xs text-muted">Alterna a vista. As permissões reais dependem do perfil validado no backend.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setRole('student')" class="py-2 rounded-lg text-xs font-bold border pressable ${state.role==='student' ? 'bg-brand text-white border-brand' : 'bg-subtle text-primary border-s1'}">Modo Aluno</button>
+            <button onclick="setRole('teacher')" class="py-2 rounded-lg text-xs font-bold border pressable ${state.role==='teacher' ? 'bg-brand text-white border-brand' : 'bg-subtle text-primary border-s1'}">Modo Professor</button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-surface border border-s1 shadow-xs flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Estúdio do Professor</div>
+            <div class="text-xs text-muted">Publica explicações gratuitas depois da aprovação do perfil de professor.</div>
+          </div>
+          <button onclick="openStudioModal()" class="px-3.5 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable shrink-0">Publicar</button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-surface border border-s1 shadow-xs flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Modo Escuro (Fluent 2)</div>
+            <div class="text-xs text-muted">Alternar tema claro e escuro</div>
+          </div>
+          <button onclick="toggleDark()" class="px-3.5 py-2 rounded-lg bg-subtle border border-s1 text-xs font-bold text-primary pressable shrink-0">${state.dark ? "☀️ Claro" : "🌙 Escuro"}</button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-surface border border-s1 shadow-xs flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold">Estado da ligação</div>
+            <div class="text-xs text-muted">Estado de rede reportado pelo dispositivo</div>
+          </div>
+          <button onclick="toggleOffline()" class="px-3.5 py-2 rounded-lg bg-subtle border border-s1 text-xs font-bold text-primary pressable shrink-0">Verificar</button>
+        </div>
+      `;
+    }
+
+    // ========================================================================
+    // THREAD / CONVERSA ESTILO TEAMS (3 ABAS INTERNAS)
+    // ========================================================================
+    async function openThread(id) {
+      const t = state.threads.find(x => x.id === id);
+      if (!t) return;
+      if (t.isCourseListing) {
+        await openCourseConversation(t);
+        return;
+      }
+      t.unread = 0;
+      state.activeThreadId = id;
+      document.getElementById("threadTitle").textContent = t.name;
+      document.getElementById("threadSub").textContent = t.courseId ? "Curso gratuito (0 Kz)" : "Conversa privada";
+      setThreadSubtab("posts");
+      document.getElementById("threadView").classList.add("open");
+      render();
+      await markRead(id);
+    }
+
+    function closeThread() {
+      document.getElementById("threadView").classList.remove("open");
+      state.activeThreadId = null;
+    }
+
+    function setThreadSubtab(sub) {
+      state.threadSubtab = sub;
+      document.querySelectorAll(".subtab-btn").forEach(b => {
+        const active = b.dataset.sub === sub;
+        b.classList.toggle("border-brand", active);
+        b.classList.toggle("text-brand", active);
+        b.classList.toggle("border-transparent", !active);
+        b.classList.toggle("text-muted", !active);
+      });
+      document.getElementById("threadComposer").classList.toggle("hidden", sub !== "posts");
+      renderThreadBody();
+    }
+
+    function renderThreadBody() {
+      const t = state.threads.find(x => x.id === state.activeThreadId);
+      if (!t) return;
+      const box = document.getElementById("threadMessages");
+
+      if (state.threadSubtab === "files") {
+        const files = t.files || [];
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Ficheiros Partilhados (${files.length})</span>
+            <button disabled title="O armazenamento de ficheiros ainda não está configurado" class="px-2.5 py-1 rounded-lg bg-brand text-white text-xs font-bold opacity-50 cursor-not-allowed">+ Anexar PDF</button>
+          </div>
+          ${files.length ? files.map(f => `
+            <div onclick="showToast('A abrir ${f.name}...')" class="p-3 rounded-xl bg-surface border border-s1 flex items-center justify-between pressable">
+              <div>
+                <div class="text-[13px] font-bold">📄 ${f.name}</div>
+                <div class="text-[11px] text-muted">${f.size} • ${f.date}</div>
+              </div>
+              <span class="text-xs font-bold text-brand">Abrir</span>
+            </div>
+          `).join("") : `<div class="p-3.5 rounded-xl bg-surface border border-s1 text-xs text-muted">Nenhum ficheiro partilhado ainda nesta turma.</div>`}
+        `;
+        return;
+      }
+
+      if (state.threadSubtab === "about") {
+        const isFree = Boolean(t.isFree || t.price === 0);
+        box.innerHTML = `
+          <div class="p-4 rounded-xl bg-surface border border-s1 space-y-3 shadow-xs">
+            <div class="text-base font-bold">${escapeHTML(t.name)}</div>
+            <p class="text-xs text-secondary leading-relaxed">${escapeHTML(t.about || "Espaço de aprendizagem e mentoria aberta no PACA.")}</p>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isFree ? 'bg-emerald-500/15 text-emerald-600' : 'bg-brand-tint text-brand'}">${isFree ? "Gratuito (0 Kz)" : formatKz(t.price)}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-subtle text-secondary">${escapeHTML(t.type)}</span>
+            </div>
+            ${t.courseId && isFree ? `<button onclick="enrollFromAbout('${escapeHTML(t.courseId)}')" class="w-full py-2.5 rounded-xl bg-brand text-white text-xs font-bold pressable">Inscrever-se gratuitamente</button>` : ""}
+            ${t.courseId && !isFree ? `<div class="text-xs text-muted">Pagamentos e inscrições pagas estão temporariamente indisponíveis.</div>` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = t.messages.map(m => `
+        <div class="flex flex-col ${m.mine ? 'items-end' : 'items-start'}">
+          <div class="max-w-[85%] p-3 rounded-2xl text-[13px] leading-relaxed shadow-xs ${m.mine ? 'bg-brand text-white rounded-br-xs' : 'bg-surface border border-s2 text-primary rounded-bl-xs'}">
+            <div>${escapeHTML(m.text)}</div>
+            ${m.card ? `
+              <div class="mt-2 p-2.5 rounded-xl border border-dashed ${m.mine ? 'bg-white/15 border-white/40 text-white' : 'bg-brand-tint/60 border-brand text-primary'} text-xs space-y-1.5">
+                <div class="font-bold">${m.card.title}</div>
+                <div>Valor: <strong>${m.card.isFree || m.card.price === 0 ? "Gratuito (0 Kz)" : formatKz(m.card.price)}</strong></div>
+                <div>
+                  ${m.card.accepted
+                    ? `<span class="font-bold">✔ Confirmado</span>`
+                    : `<button onclick="acceptCard('${t.id}','${m.id}')" class="px-3 py-1 rounded-lg bg-brand text-white text-xs font-bold pressable">${m.card.isFree || m.card.price === 0 ? "Inscrever-se grátis" : "Aceitar e pagar"}</button>`}
+                </div>
+              </div>
+            ` : ""}
+            <div class="mt-1.5 flex items-center gap-1">
+              <button onclick="likeMessage('${t.id}','${m.id}')" class="px-2 py-0.5 rounded-full text-[11px] font-semibold pressable ${m.mine ? 'bg-white/20 text-white' : 'bg-subtle text-secondary border border-s1'}">
+                👍 ${m.likes || 0}
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function likeMessage(threadId, msgId) {
+      showProductionUnavailable();
+    }
+
+    function attachSampleFile() {
+      showProductionUnavailable();
+    }
+
+    function enrollFromAbout(threadId) {
+      enrollInFreeCourse(threadId);
+    }
+
+    async function openCourseConversation(course) {
+      if (!pacaSession?.user) {
+        showToast("Inicia sessão no perfil para contactar o professor.");
+        openProfileModal();
+        return;
+      }
+      try {
+        const { data, error } = await pacaSupabase.rpc("create_course_conversation", {
+          p_course_id: course.courseId
+        });
+        if (error) throw error;
+        await loadMobileData();
+        const conversation = state.threads.find(thread => thread.id === data);
+        if (!conversation) throw new Error("A conversa foi criada mas não foi possível carregá-la.");
+        await openThread(conversation.id);
+      } catch (error) {
+        console.error("Could not start course conversation:", error);
+        showToast("Não foi possível iniciar a conversa. Verifica o teu perfil e tenta novamente.");
+      }
+    }
+
+    async function enrollInFreeCourse(courseId) {
+      if (!pacaSession?.user) {
+        showToast("Inicia sessão no perfil para guardar a inscrição.");
+        openProfileModal();
+        return;
+      }
+      try {
+        const { error } = await pacaSupabase.rpc("enroll_in_free_course", {
+          p_course_id: courseId
+        });
+        if (error) throw error;
+        showToast("Inscrição gratuita guardada.");
+      } catch (error) {
+        console.error("Free course enrollment failed:", error);
+        showToast("Não foi possível guardar a inscrição gratuita.");
+      }
+    }
+
+    async function sendMessage() {
+      const thread = state.threads.find(item => item.id === state.activeThreadId);
+      const input = document.getElementById("composerInput");
+      const content = input?.value.trim();
+      if (!thread || !pacaSession?.user || !content) return;
+
+      try {
+        const { error } = await pacaSupabase.from("messages").insert({
+          conversation_id: thread.id,
+          sender_id: pacaSession.user.id,
+          content
+        });
+        if (error) throw error;
+        input.value = "";
+        await loadMobileData();
+        renderThreadBody();
+      } catch (error) {
+        console.error("Message send failed:", error);
+        showToast("A mensagem não foi guardada. Verifica a ligação e tenta novamente.");
+      }
+    }
+
+    function sendProposalCard() {
+      showProductionUnavailable();
+    }
+
+    function acceptCard(threadId, msgId) {
+      showProductionUnavailable();
+    }
+
+    async function markRead(id) {
+      if (!pacaSession?.user) return;
+      try {
+        const { error } = await pacaSupabase.rpc("mark_mobile_conversation_read", {
+          p_conversation_id: id
+        });
+        if (error) throw error;
+        const thread = state.threads.find(item => item.id === id);
+        if (thread) thread.unread = 0;
+        await loadMobileData();
+      } catch (error) {
+        console.error("Marking conversation read failed:", error);
+        showToast("Não foi possível actualizar o estado da conversa.");
+      }
+    }
+
+    async function toggleMute(id) {
+      if (!pacaSession?.user) return;
+      const thread = state.threads.find(item => item.id === id);
+      if (!thread) return;
+      try {
+        const { error } = await pacaSupabase.from("conversation_participants")
+          .update({ is_muted: !thread.muted })
+          .eq("conversation_id", id)
+          .eq("user_id", pacaSession.user.id);
+        if (error) throw error;
+        await loadMobileData();
+      } catch (error) {
+        console.error("Conversation mute update failed:", error);
+        showToast("Não foi possível actualizar as preferências da conversa.");
+      }
+    }
+
+    async function archiveThread(id) {
+      try {
+        const { error } = await pacaSupabase.rpc("archive_mobile_conversation", {
+          p_conversation_id: id
+        });
+        if (error) throw error;
+        await loadMobileData();
+      } catch (error) {
+        console.error("Conversation archive failed:", error);
+        showToast("Não foi possível arquivar a conversa.");
+      }
+    }
+
+    async function markNotificationRead(id) {
+      if (!pacaSession?.user) return;
+      try {
+        const { error } = await pacaSupabase.from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("id", id)
+          .eq("user_id", pacaSession.user.id);
+        if (error) throw error;
+        await loadMobileData();
+      } catch (error) {
+        console.error("Notification read update failed:", error);
+        showToast("Não foi possível actualizar a notificação.");
+      }
+    }
+
+    async function markAllNotificationsRead() {
+      if (!pacaSession?.user) return;
+      try {
+        const { error } = await pacaSupabase.from("notifications")
+          .update({ read_at: new Date().toISOString() })
+          .eq("user_id", pacaSession.user.id)
+          .is("read_at", null);
+        if (error) throw error;
+        await loadMobileData();
+      } catch (error) {
+        console.error("Bulk notification update failed:", error);
+        showToast("Não foi possível actualizar as notificações.");
+      }
+    }
+
+    // ========================================================================
+    // SALA DE CHAMADA AO VIVO
+    // ========================================================================
+    function openCall(id, customTitle) {
+      showToast("Chamadas ao vivo ainda não estão configuradas. Nenhuma ligação foi iniciada.");
+    }
+
+    function closeCall() {
+      clearInterval(state.callTimerInterval);
+      document.getElementById("callView").classList.remove("open");
+    }
+
+    function toggleCallFlag(flag) {
+      showProductionUnavailable();
+    }
+
+    // ========================================================================
+    // MODAIS: PERFIL, ESTÚDIO DO PROFESSOR, CARTEIRA E AGENDAMENTO
+    // ========================================================================
+    function openModal(html) {
+      document.getElementById("modalCard").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function openProfileModal() {
+      openModal(`
+        <div class="flex items-center justify-between">
+          <div class="text-base font-bold">Perfil & Modo — PACA</div>
+          <button onclick="closeModal()" class="text-xs font-bold text-muted pressable">✕</button>
+        </div>
+        <p class="text-xs text-muted">Escolhe o teu modo de atuação e estado de presença.</p>
+        <div class="rounded-xl bg-subtle border border-s1 p-3 space-y-2">
+          <div class="text-xs font-bold">Conta PACA</div>
+          ${pacaSession?.user
+            ? `<p id="pacaAccountEmail" class="text-xs text-muted"></p>
+               <button onclick="signOutPaca()" class="w-full px-3 py-2 rounded-lg bg-surface border border-s1 text-xs font-bold pressable">Terminar sessão</button>`
+            : `<form id="pacaLoginForm" onsubmit="signInPaca(event)" class="grid gap-2">
+                 <input id="pacaLoginEmail" type="email" autocomplete="email" required value="${PACA_DEFAULT_EMAIL}" aria-label="Email" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
+                 <input id="pacaLoginPassword" type="password" autocomplete="current-password" required placeholder="Palavra-passe" aria-label="Palavra-passe" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
+                 <div id="pacaLoginError" role="alert" class="hidden rounded-lg bg-red-100 p-2 text-xs text-red-800"></div>
+                 <button type="submit" class="w-full px-3 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable">Entrar na conta</button>
+               </form>
+               <button onclick="signInPacaWithGoogle()" class="w-full px-3 py-2 rounded-lg bg-surface border border-s1 text-xs font-bold pressable">Continuar com Google</button>`
+          }
+        </div>
+        <div class="space-y-2 text-xs">
+          <div>
+            <label class="block font-bold text-secondary mb-1">Modo na plataforma</label>
+            <select id="mRole" class="w-full p-2.5 rounded-xl bg-subtle border border-s1 font-semibold">
+              <option value="student" ${state.role==='student'?'selected':''}>Aluno</option>
+              <option value="teacher" ${state.role==='teacher'?'selected':''}>Professor (Publicar Aulas/Cursos)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-secondary mb-1">Estado de Presença</label>
+            <select id="mPresence" class="w-full p-2.5 rounded-xl bg-subtle border border-s1 font-semibold">
+              <option value="online" ${state.presence==='online'?'selected':''}>Disponível</option>
+              <option value="busy" ${state.presence==='busy'?'selected':''}>Em aula</option>
+              <option value="away" ${state.presence==='away'?'selected':''}>Ausente</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-3.5 py-2 rounded-lg bg-subtle border border-s1 text-xs font-bold pressable">Cancelar</button>
+          <button onclick="saveProfile()" class="px-4 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable">Guardar</button>
+        </div>
+      `);
+      const accountEmail = document.getElementById("pacaAccountEmail");
+      if (accountEmail) accountEmail.textContent = pacaSession.user.email || "Conta autenticada";
+    }
+
+    function saveProfile() {
+      state.presence = document.getElementById("mPresence").value;
+      const dot = document.getElementById("presenceDot");
+      const colorMap = { online: "var(--status-online)", busy: "var(--status-busy)", away: "var(--status-away)" };
+      dot.style.background = colorMap[state.presence];
+      const labels = { online: "Disponível", busy: "Em aula", away: "Ausente" };
+      document.getElementById("presenceLabel").textContent = labels[state.presence];
+      setRole(document.getElementById("mRole").value);
+      closeModal();
+    }
+
+    function openStudioModal() {
+      if (!pacaSession?.user) {
+        showToast("Inicia sessão no perfil para publicar.");
+        openProfileModal();
+        return;
+      }
+      openModal(`
+        <div class="flex items-center justify-between">
+          <div class="text-base font-bold">Publicar explicação gratuita</div>
+          <button onclick="closeModal()" class="text-xs font-bold text-muted pressable" aria-label="Fechar">✕</button>
+        </div>
+        <p class="text-xs text-muted">A publicação fica visível depois de guardada no banco. Apenas professores aprovados podem publicar.</p>
+        <label class="block text-xs font-bold text-secondary">Título
+          <input id="publicationTitle" maxlength="120" required class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs" placeholder="Ex.: Introdução à álgebra">
+        </label>
+        <label class="block text-xs font-bold text-secondary">Disciplina
+          <input id="publicationSubject" maxlength="80" required class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs" placeholder="Ex.: Matemática">
+        </label>
+        <label class="block text-xs font-bold text-secondary">Descrição (opcional)
+          <input id="publicationDescription" maxlength="500" class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs" placeholder="Resumo da explicação">
+        </label>
+        <label class="block text-xs font-bold text-secondary">Explicação
+          <textarea id="publicationContent" minlength="20" maxlength="20000" required rows="7" class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs" placeholder="Escreve a explicação completa…"></textarea>
+        </label>
+        <button onclick="createPublication()" class="w-full py-2.5 rounded-xl bg-brand text-white text-xs font-bold pressable">Publicar gratuitamente</button>
+      `);
+    }
+
+    async function createPublication() {
+      const title = document.getElementById("publicationTitle")?.value.trim();
+      const subject = document.getElementById("publicationSubject")?.value.trim();
+      const description = document.getElementById("publicationDescription")?.value.trim() || "";
+      const content = document.getElementById("publicationContent")?.value.trim();
+      if (!title || !subject || !content || content.length < 20) {
+        showToast("Preenche o título, a disciplina e uma explicação com pelo menos 20 caracteres.");
+        return;
+      }
+      try {
+        const { error } = await pacaSupabase.rpc("create_free_course", {
+          p_title: title,
+          p_description: description,
+          p_subject: subject,
+          p_content: content
+        });
+        if (error) throw error;
+        closeModal();
+        showToast("Explicação gratuita publicada.");
+        await loadMobileData();
+        searchFreeExplanations(state.freeSearch);
+      } catch (error) {
+        console.error("Free course publication failed:", error);
+        showToast("Publicação não guardada. Confirma o perfil de professor e tenta novamente.");
+      }
+    }
+
+    function openWalletAction() {
+      showProductionUnavailable();
+    }
+
+    function applyWalletAction() {
+      showProductionUnavailable();
+    }
+
+    function releaseEscrow() {
+      showProductionUnavailable();
+    }
+
+    function showTxDetail(id) {
+      const tx = state.wallet.transactions.find(x => x.id === id);
+      if (!tx) return;
+      openModal(`
+        <div class="text-base font-bold">Comprovativo do Movimento</div>
+        <div class="p-3.5 rounded-xl bg-subtle border border-s1 space-y-1.5 text-xs">
+          <div class="font-bold text-sm">${tx.title}</div>
+          <div class="text-muted">Referência: <span class="font-mono font-bold text-primary">${tx.ref || "PAC-00192"}</span></div>
+          <div class="text-muted">Data: ${tx.date}</div>
+          <div class="text-muted">Estado: ${tx.status}</div>
+          <div class="text-base font-extrabold text-brand pt-1">${tx.amount > 0 ? "+" : ""}${formatKz(tx.amount)}</div>
+        </div>
+        <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-brand text-white text-xs font-bold pressable">Fechar</button>
+      `);
+    }
+
+    function openScheduleModal(id = null) {
+      if (!pacaSession?.user) {
+        showToast("Inicia sessão no perfil para guardar sessões de estudo.");
+        openProfileModal();
+        return;
+      }
+      const item = state.schedule.find(session => session.id === id);
+      const date = item ? new Date(item.starts_at) : new Date(Date.now() + 60 * 60 * 1000);
+      const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      openModal(`
+        <div class="flex items-center justify-between">
+          <div class="text-base font-bold">${item ? "Reagendar sessão" : "Agendar sessão de estudo"}</div>
+          <button onclick="closeModal()" class="text-xs font-bold text-muted pressable" aria-label="Fechar">✕</button>
+        </div>
+        <p class="text-xs text-muted">Isto cria um lembrete pessoal; não reserva um professor nem inicia uma chamada.</p>
+        <input id="scheduleId" type="hidden" value="${escapeHTML(item?.id || "")}">
+        <label class="block text-xs font-bold text-secondary">Título
+          <input id="scheduleTitle" maxlength="120" required value="${escapeHTML(item?.title || "")}" class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs" placeholder="Ex.: Estudar equações">
+        </label>
+        <label class="block text-xs font-bold text-secondary">Data e hora
+          <input id="scheduleStartsAt" type="datetime-local" required value="${escapeHTML(localDate)}" class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs">
+        </label>
+        <label class="block text-xs font-bold text-secondary">Notas (opcional)
+          <textarea id="scheduleNotes" maxlength="1000" rows="3" class="mt-1 w-full p-2.5 rounded-xl bg-subtle border border-s1 text-xs" placeholder="O que pretendes estudar?">${escapeHTML(item?.notes || "")}</textarea>
+        </label>
+        <button onclick="saveSchedule()" class="w-full py-2.5 rounded-xl bg-brand text-white text-xs font-bold pressable">Guardar sessão</button>
+      `);
+    }
+
+    async function saveSchedule() {
+      const id = document.getElementById("scheduleId")?.value;
+      const title = document.getElementById("scheduleTitle")?.value.trim();
+      const localStart = document.getElementById("scheduleStartsAt")?.value;
+      const notes = document.getElementById("scheduleNotes")?.value.trim() || "";
+      const startsAt = localStart ? new Date(localStart) : null;
+      if (!pacaSession?.user || !title || !startsAt || Number.isNaN(startsAt.getTime())) {
+        showToast("Preenche um título e uma data válida.");
+        return;
+      }
+      if (startsAt <= new Date()) {
+        showToast("Escolhe uma data futura para a sessão.");
+        return;
+      }
+      const session = {
+        title,
+        notes: notes || null,
+        starts_at: startsAt.toISOString(),
+        status: "SCHEDULED"
+      };
+      try {
+        const result = id
+          ? await pacaSupabase.from("study_sessions").update(session).eq("id", id).eq("user_id", pacaSession.user.id)
+          : await pacaSupabase.from("study_sessions").insert({ ...session, user_id: pacaSession.user.id });
+        if (result.error) throw result.error;
+        closeModal();
+        showToast("Sessão guardada.");
+        await loadMobileData();
+      } catch (error) {
+        console.error("Study session save failed:", error);
+        showToast("A sessão não foi guardada. Tenta novamente.");
+      }
+    }
+
+    async function confirmSchedule(id) {
+      if (!pacaSession?.user) return;
+      try {
+        const { error } = await pacaSupabase.from("study_sessions")
+          .update({ status: "COMPLETED" })
+          .eq("id", id)
+          .eq("user_id", pacaSession.user.id);
+        if (error) throw error;
+        showToast("Sessão marcada como concluída.");
+        await loadMobileData();
+      } catch (error) {
+        console.error("Study session completion failed:", error);
+        showToast("Não foi possível concluir a sessão.");
+      }
+    }
+
+    async function cancelSchedule(id) {
+      if (!pacaSession?.user) return;
+      try {
+        const { error } = await pacaSupabase.from("study_sessions")
+          .update({ status: "CANCELLED" })
+          .eq("id", id)
+          .eq("user_id", pacaSession.user.id);
+        if (error) throw error;
+        showToast("Sessão cancelada.");
+        await loadMobileData();
+      } catch (error) {
+        console.error("Study session cancellation failed:", error);
+        showToast("Não foi possível cancelar a sessão.");
+      }
+    }
+
+    function rescheduleItem(id) {
+      openScheduleModal(id);
+    }
+
+    // Inicialização PACA: autenticação real antes do protótipo v6
+    const PACA_SUPABASE_URL = window.PACA_CONFIG?.supabaseUrl;
+    const PACA_SUPABASE_ANON_KEY = window.PACA_CONFIG?.supabaseAnonKey;
+    const PACA_DEFAULT_EMAIL = "2978@gmail.com";
+    if (!PACA_SUPABASE_URL || !PACA_SUPABASE_ANON_KEY || !window.supabase) {
+      throw new Error("A configuração de produção do Supabase não foi preparada.");
+    }
+    const pacaSupabase = window.supabase.createClient(PACA_SUPABASE_URL, PACA_SUPABASE_ANON_KEY);
+    let pacaSession = null;
+    let mobileDataRequest = 0;
+    let pacaRealtimeChannel = null;
+    let pacaRealtimeUserId = null;
+
+    async function configurePacaRealtime(session) {
+      if (session?.user?.id === pacaRealtimeUserId && pacaRealtimeChannel) return;
+      if (pacaRealtimeChannel) {
+        await pacaSupabase.removeChannel(pacaRealtimeChannel);
+        pacaRealtimeChannel = null;
+        pacaRealtimeUserId = null;
+      }
+      if (!session?.user) return;
+
+      pacaRealtimeUserId = session.user.id;
+      pacaRealtimeChannel = pacaSupabase
+        .channel(`paca-user-${session.user.id}`)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "messages"
+        }, () => {
+          loadMobileData(session).catch(error => {
+            console.error("Realtime message refresh failed:", error);
+            showToast("Não foi possível actualizar as conversas.");
+          });
+        })
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${session.user.id}`
+        }, () => {
+          loadMobileData(session).catch(error => {
+            console.error("Realtime notification refresh failed:", error);
+            showToast("Não foi possível actualizar as notificações.");
+          });
+        })
+        .subscribe(status => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error("PACA realtime subscription status:", status);
+          }
+        });
+    }
+
+    function setBackendNotice(message) {
+      state.backendError = message;
+      const banner = document.getElementById("backendStatusBanner");
+      if (!banner) return;
+      banner.textContent = message;
+      banner.classList.remove("hidden");
+    }
+
+    function formatDateTime(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "Data indisponível";
+      return new Intl.DateTimeFormat("pt-AO", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(date);
+    }
+
+    async function loadMobileData(session = pacaSession) {
+      if (!session?.user) {
+        mobileDataRequest += 1;
+        state.threads = [];
+        state.schedule = [];
+        state.activities = [];
+        state.publications = [];
+        render();
+        return;
+      }
+
+      const requestId = ++mobileDataRequest;
+      const userId = session.user.id;
+      const [conversationsResult, scheduleResult, notificationsResult, coursesResult] = await Promise.all([
+        pacaSupabase.from("conversations")
+          .select("id,parent_id,tutor_id,course_id,status,last_message_at,created_at")
+          .or(`parent_id.eq.${userId},tutor_id.eq.${userId}`)
+          .order("last_message_at", { ascending: false })
+          .limit(30),
+        pacaSupabase.from("study_sessions")
+          .select("id,title,notes,starts_at,status,course_id")
+          .eq("user_id", userId)
+          .order("starts_at", { ascending: true })
+          .limit(50),
+        pacaSupabase.from("notifications")
+          .select("id,title,body,read_at,created_at,data")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        pacaSupabase.from("courses")
+          .select("id,title,description,price,currency,teacher_id,created_at")
+          .eq("is_published", true)
+          .eq("price", 0)
+          .order("created_at", { ascending: false })
+          .limit(30)
+      ]);
+
+      if (requestId !== mobileDataRequest) return;
+      const initialErrors = [
+        conversationsResult.error,
+        scheduleResult.error,
+        notificationsResult.error,
+        coursesResult.error
+      ].filter(Boolean);
+      initialErrors.forEach(error => console.error("PACA data load failed:", error));
+
+      const conversations = conversationsResult.data || [];
+      const courses = coursesResult.data || [];
+      const conversationIds = conversations.map(conversation => conversation.id);
+      const teacherIds = courses.map(course => course.teacher_id);
+      const counterpartIds = conversations.map(conversation =>
+        conversation.parent_id === userId ? conversation.tutor_id : conversation.parent_id
+      );
+
+      const [messagesResult, participantsResult, tutorsResult] = await Promise.all([
+        conversationIds.length
+          ? pacaSupabase.from("messages")
+              .select("id,conversation_id,sender_id,content,created_at,is_read")
+              .in("conversation_id", conversationIds)
+              .order("created_at", { ascending: false })
+              .limit(500)
+          : Promise.resolve({ data: [], error: null }),
+        conversationIds.length
+          ? pacaSupabase.from("conversation_participants")
+              .select("conversation_id,unread_count,is_muted")
+              .eq("user_id", userId)
+              .in("conversation_id", conversationIds)
+          : Promise.resolve({ data: [], error: null }),
+        teacherIds.length
+          ? pacaSupabase.from("tutor_profiles")
+              .select("id,user_id,name")
+              .in("id", teacherIds)
+          : Promise.resolve({ data: [], error: null })
+      ]);
+      if (requestId !== mobileDataRequest) return;
+
+      const tutors = tutorsResult.data || [];
+      const profileIds = [...new Set([
+        ...counterpartIds,
+        ...tutors.map(tutor => tutor.user_id)
+      ])];
+      const profilesResult = profileIds.length
+        ? await pacaSupabase.from("profiles")
+            .select("id,name,avatar_url,role")
+            .in("id", profileIds)
+        : { data: [], error: null };
+      if (requestId !== mobileDataRequest) return;
+
+      const loadErrors = [
+        ...initialErrors,
+        messagesResult.error,
+        participantsResult.error,
+        tutorsResult.error,
+        profilesResult.error
+      ].filter(Boolean);
+      loadErrors.forEach(error => console.error("PACA related data load failed:", error));
+
+      const profileById = new Map((profilesResult.data || []).map(profile => [profile.id, profile]));
+      const tutorById = new Map(tutors.map(tutor => [tutor.id, tutor]));
+      const participantByConversation = new Map(
+        (participantsResult.data || []).map(participant => [participant.conversation_id, participant])
+      );
+      const courseById = new Map(courses.map(course => [course.id, course]));
+      const messagesByConversation = new Map();
+      (messagesResult.data || []).forEach(message => {
+        const messages = messagesByConversation.get(message.conversation_id) || [];
+        messages.push(message);
+        messagesByConversation.set(message.conversation_id, messages);
+      });
+
+      state.threads = conversations
+        .filter(conversation => conversation.status === "ACTIVE")
+        .map(conversation => {
+          const counterpartId = conversation.parent_id === userId ? conversation.tutor_id : conversation.parent_id;
+          const profile = profileById.get(counterpartId);
+          const course = courseById.get(conversation.course_id);
+          const participant = participantByConversation.get(conversation.id);
+          const messages = (messagesByConversation.get(conversation.id) || [])
+            .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+            .slice(-50)
+            .map(message => ({
+              id: message.id,
+              text: message.content,
+              mine: message.sender_id === userId,
+              createdAt: message.created_at
+            }));
+          const lastMessage = messages.at(-1);
+          return {
+            id: conversation.id,
+            courseId: conversation.course_id,
+            name: profile?.name || "Utilizador PACA",
+            preview: lastMessage?.text || course?.title || "Conversa iniciada",
+            time: formatDateTime(lastMessage?.createdAt || conversation.last_message_at),
+            type: course ? "course" : "service",
+            price: course ? Number(course.price) : 0,
+            isFree: !course || Number(course.price) === 0,
+            about: course?.description || "",
+            unread: participant?.unread_count || 0,
+            muted: Boolean(participant?.is_muted),
+            messages
+          };
+        });
+
+      const activeCourseIds = new Set(state.threads.map(thread => thread.courseId).filter(Boolean));
+      courses.forEach(course => {
+        if (activeCourseIds.has(course.id)) return;
+        const tutor = tutorById.get(course.teacher_id);
+        const profile = tutor ? profileById.get(tutor.user_id) : null;
+        state.threads.push({
+          id: course.id,
+          courseId: course.id,
+          name: course.title,
+          preview: course.description || `Curso gratuito de ${tutor?.name || profile?.name || "PACA"}`,
+          time: "Curso gratuito",
+          type: "course",
+          price: 0,
+          isFree: true,
+          isCourseListing: true,
+          about: course.description || "",
+          tutorName: tutor?.name || profile?.name || "Professor PACA",
+          unread: 0,
+          messages: []
+        });
+      });
+
+      state.schedule = (scheduleResult.data || []).map(item => ({
+        ...item,
+        when: formatDateTime(item.starts_at)
+      }));
+      state.activities = (notificationsResult.data || []).map(item => ({
+        id: item.id,
+        text: item.body ? `${item.title}: ${item.body}` : item.title,
+        time: formatDateTime(item.created_at),
+        unread: !item.read_at
+      }));
+      state.publications = courses;
+
+      if (loadErrors.length) {
+        setBackendNotice("Algumas funções do banco de dados não estão instaladas ou acessíveis. Consulte o estado do backend.");
+      } else {
+        state.backendError = null;
+        document.getElementById("backendStatusBanner")?.classList.add("hidden");
+      }
+      render();
+      if (state.activeThreadId && document.getElementById("threadView").classList.contains("open")) {
+        renderThreadBody();
+      }
+    }
+
+    async function applyPacaUser(session) {
+      if (!session?.user) return;
+
+      const profileResult = await pacaSupabase
+        .from("profiles")
+        .select("name, role, avatar_url, is_verified")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (profileResult.error) throw profileResult.error;
+      const profile = profileResult.data;
+      const displayName = profile?.name || session.user.user_metadata?.name || session.user.email?.split("@")[0] || "Utilizador PACA";
+      const initials = displayName.split(" ").slice(0, 2).map(part => part[0]).join("").toUpperCase();
+
+      const avatarButton = document.querySelector("#app header button[title='Perfil, presença e modo']");
+      if (avatarButton) {
+        const avatarImage = profile?.avatar_url;
+        if (avatarImage) {
+          avatarButton.innerHTML = `<img src="${avatarImage}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:9999px"><span id="presenceDot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[var(--bg-surface)]" style="background:var(--status-online)"></span>`;
+        } else {
+          avatarButton.childNodes[0].textContent = initials;
+        }
+      }
+
+      pacaSession = session;
+      if (profile?.role === "TUTOR") setRole("teacher");
+      document.getElementById("presenceLabel").textContent = "Disponível";
+      await configurePacaRealtime(session);
+      await loadMobileData(session);
+      render();
+    }
+
+    async function signInPaca(event) {
+      event.preventDefault();
+      const email = document.getElementById("pacaLoginEmail").value.trim();
+      const password = document.getElementById("pacaLoginPassword").value;
+      const errorBox = document.getElementById("pacaLoginError");
+      errorBox.classList.add("hidden");
+
+      let result;
+      try {
+        result = await pacaSupabase.auth.signInWithPassword({ email, password });
+      } catch (error) {
+        errorBox.textContent = error instanceof Error ? error.message : "Não foi possível iniciar sessão.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      if (result.error) {
+        errorBox.textContent = /email.*confirm|confirm.*email|not confirmed/i.test(result.error.message)
+          ? "Confirme o email antes de entrar."
+          : "Email ou palavra-passe incorretos.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      pacaSession = result.data.session;
+      openProfileModal();
+    }
+
+    async function signInPacaWithGoogle() {
+      const errorBox = document.getElementById("pacaLoginError");
+      try {
+        if (!window.Capacitor?.isNativePlatform?.()) {
+          const { error } = await pacaSupabase.auth.signInWithOAuth({
+            provider: "google",
+            options: { redirectTo: window.location.origin + "/paca-mobile-v6.html" }
+          });
+          if (error) throw error;
+          return;
+        }
+
+        const SocialLogin = window.Capacitor.Plugins.SocialLogin;
+        await SocialLogin.initialize({ google: { webClientId: "279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com", mode: "online" } });
+        const login = await SocialLogin.login({ provider: "google", options: { filterByAuthorizedAccounts: false, autoSelectEnabled: false } });
+        const result = login.result;
+        if (!result?.idToken) throw new Error("Google não devolveu ID token.");
+        const { data, error } = await pacaSupabase.auth.signInWithIdToken({ provider: "google", token: result.idToken });
+        if (error) throw error;
+        pacaSession = data.session;
+        openProfileModal();
+      } catch (caught) {
+        const currentErrorBox = document.getElementById("pacaLoginError");
+        if (currentErrorBox) {
+          currentErrorBox.textContent = caught instanceof Error ? caught.message : "Não foi possível entrar com Google.";
+          currentErrorBox.classList.remove("hidden");
+        } else {
+          showToast(caught instanceof Error ? caught.message : "Não foi possível entrar com Google.");
+        }
+      }
+    }
+
+    async function signOutPaca() {
+      try {
+        const { error } = await pacaSupabase.auth.signOut();
+        if (error) throw error;
+        pacaSession = null;
+        await loadMobileData(null);
+        state.role = "student";
+        closeThread();
+        openProfileModal();
+      } catch (error) {
+        console.error("Sign-out failed:", error);
+        showToast("Não foi possível terminar sessão.");
+      }
+    }
+
+    pacaSupabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        showToast("Não foi possível verificar a sessão.");
+        return;
+      }
+      pacaSession = data.session;
+      if (data.session) {
+        applyPacaUser(data.session).catch(() => showToast("Não foi possível carregar o perfil da conta."));
+      }
+    }).catch(() => showToast("Não foi possível verificar a sessão."));
+
+    pacaSupabase.auth.onAuthStateChange((_event, session) => {
+      pacaSession = session;
+      if (session) {
+        setTimeout(() => {
+          applyPacaUser(session).catch(() => showToast("Não foi possível carregar o perfil da conta."));
+        }, 0);
+      } else {
+        if (pacaRealtimeChannel) {
+          pacaSupabase.removeChannel(pacaRealtimeChannel).catch(error => {
+            console.error("Could not stop PACA realtime subscription:", error);
+          });
+          pacaRealtimeChannel = null;
+          pacaRealtimeUserId = null;
+        }
+        loadMobileData(null).catch(error => {
+          console.error("Could not clear signed-out PACA data:", error);
+          showToast("Não foi possível limpar os dados da sessão.");
+        });
+        state.role = "student";
+        closeThread();
+      }
+    });
+
+    checkProductionBackend();
+    updateSystemStatus();
+    setInterval(updateSystemStatus, 15000);
+    window.addEventListener("online", updateSystemStatus);
+    window.addEventListener("offline", updateSystemStatus);
+
+    // Inicialização imediata
+    render();
+    searchFreeExplanations("");
+  </script>
+</body>
+</html>

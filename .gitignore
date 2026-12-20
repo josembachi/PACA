@@ -35,3 +35,6 @@ next-env.d.ts
 .cache/
 .cache/
 .cache/
+public/paca-config.js
+public/paca-mobile-v6.css
+public/paca-supabase.js

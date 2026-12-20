@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prebuild": "tailwindcss -i src/app/mobile-v6.css -o public/paca-mobile-v6.css --minify && node scripts/prepare-mobile-assets.mjs",
+    "predev": "npm run prebuild",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

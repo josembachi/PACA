@@ -51,9 +51,9 @@ BEGIN
             EXISTS (
                 SELECT 1 FROM public.payments p 
                 WHERE p.id = escrow_transactions.payment_id 
-                AND (p.createdByUserId = auth.uid() OR EXISTS (
+                AND (p.created_by_user_id = auth.uid() OR EXISTS (
                     SELECT 1 FROM public.contracts c 
-                    WHERE c.id = p.contractId AND (c.tutorId = auth.uid() OR c.parentId = auth.uid())
+                    WHERE c.id = p.contract_id AND (c.tutor_id = auth.uid() OR c.parent_id = auth.uid())
                 ))
             )
         );

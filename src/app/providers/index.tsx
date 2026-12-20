@@ -287,7 +287,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (data.user) {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("role, full_name, is_verified")
+        .select("role, name, is_verified")
         .eq("id", data.user.id)
         .single();
 
@@ -295,7 +295,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         user: {
           id: data.user.id,
           email: data.user.email!,
-          name: profile?.full_name || "User",
+          name: profile?.name || "User",
           role: profile?.role || "STUDENT",
           isVerified: profile?.is_verified ?? true,
         },

@@ -65,6 +65,29 @@ test('all literal UI translation calls exist in Portuguese and English', () => {
   assert.deepEqual(missing, [], 'every literal UI key must be translated in Portuguese and English');
 });
 
+test('homepage statistics do not show fabricated fallback numbers', () => {
+  const hero = fs.readFileSync(
+    path.join(process.cwd(), 'src/app/_components/Home/Hero.tsx'),
+    'utf8',
+  );
+  const stats = fs.readFileSync(
+    path.join(process.cwd(), 'src/app/_components/Home/Stats.tsx'),
+    'utf8',
+  );
+  const hook = fs.readFileSync(
+    path.join(process.cwd(), 'src/hooks/usePlatformStats.ts'),
+    'utf8',
+  );
+
+  assert.match(hook, /\.eq\("role", "TUTOR"\)\s*\.eq\("is_verified", true\)/);
+  assert.match(hook, /\.in\("role", \["STUDENT", "PARENT"\]\)/);
+  assert.match(hook, /if \(tutorResult\.error\) throw tutorResult\.error/);
+  assert.match(hook, /if \(accountResult\.error\) throw accountResult\.error/);
+  assert.match(hero, /statsError\s*&&/);
+  assert.match(stats, /platformStats\?\.verifiedTutors/);
+  assert.doesNotMatch(`${hero}\n${stats}`, /2[,.]1K?\s*mil?\+|840\+/i);
+});
+
 test('mobile chat does not cover navigation or show unrelated legacy content', () => {
   const chat = fs.readFileSync(
     path.join(process.cwd(), 'src/app/_components/ChatWidget.tsx'),

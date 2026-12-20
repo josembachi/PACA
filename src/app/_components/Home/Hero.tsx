@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase";
+import { usePlatformStats } from "@/hooks/usePlatformStats";
 import { useI18n } from "../../providers";
 
 function ArrowRightIcon() {
@@ -23,48 +22,17 @@ function CheckIcon() {
 
 export function Hero() {
   const { t } = useI18n();
-  const [verifiedTutors, setVerifiedTutors] = useState(0);
-  const [activeStudents, setActiveStudents] = useState(0);
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadStats = async () => {
-      try {
-        const supabase = createClient();
-        const [tutorResult, studentResult] = await Promise.all([
-          supabase
-            .from("profiles")
-            .select("id", { count: "exact", head: true })
-            .eq("role", "TUTOR")
-            .eq("is_verified", true),
-          supabase
-            .from("profiles")
-            .select("id", { count: "exact", head: true })
-            .in("role", ["STUDENT", "PARENT"]),
-        ]);
-
-        if (isMounted) {
-          setVerifiedTutors(tutorResult.error ? 0 : tutorResult.count ?? 0);
-          setActiveStudents(studentResult.error ? 0 : studentResult.count ?? 0);
-        }
-      } catch {
-        if (isMounted) {
-          setVerifiedTutors(0);
-          setActiveStudents(0);
-        }
-      }
-    };
-
-    void loadStats();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const { stats: platformStats, error: statsError } = usePlatformStats();
 
   const stats = [
-    { value: verifiedTutors.toLocaleString(), label: t("home.hero.stats.tutors.label") },
-    { value: activeStudents.toLocaleString(), label: t("home.hero.stats.students.label") },
+    {
+      value: platformStats?.verifiedTutors.toLocaleString() ?? "—",
+      label: t("home.hero.stats.tutors.label"),
+    },
+    {
+      value: platformStats?.registeredAccounts.toLocaleString() ?? "—",
+      label: t("home.hero.stats.students.label"),
+    },
   ];
 
   const benefits = [
@@ -142,6 +110,11 @@ export function Hero() {
                 </div>
               ))}
             </div>
+            {statsError && (
+              <p className="text-sm text-rose-600" role="status">
+                {t("home.stats.unavailable")}
+              </p>
+            )}
           </div>
 
           {/* Right - Visual */}

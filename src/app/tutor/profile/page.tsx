@@ -61,21 +61,13 @@ export default function TutorProfilePage() {
     setStatus(null);
 
     try {
-      const payload = {
-        user_id: auth.user.id,
-        bio: form.bio.trim() || null,
-        subjects: parseCsv(form.subjects),
-        languages: parseCsv(form.languages),
-        hourly_rate: parseNumber(form.hourlyRate) || null,
-        location: form.location.trim() || null,
-        updated_at: new Date().toISOString(),
-      };
-
-      const { data, error } = await supabase
-        .from("tutor_profiles")
-        .upsert({ id: profile?.id, ...payload })
-        .select()
-        .single();
+      const { data, error } = await supabase.rpc("upsert_mobile_tutor_profile", {
+        p_bio: form.bio.trim() || null,
+        p_subjects: parseCsv(form.subjects),
+        p_languages: parseCsv(form.languages),
+        p_hourly_rate: parseNumber(form.hourlyRate) || null,
+        p_location: form.location.trim() || null,
+      });
 
       if (error) throw error;
       setProfile(data);

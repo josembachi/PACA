@@ -109,6 +109,7 @@ CREATE OR REPLACE FUNCTION public.notify_tutor_on_proposal_accepted()
 RETURNS TRIGGER AS $$
 DECLARE
   v_job_title TEXT;
+  v_parent_id UUID;
   v_parent_name TEXT;
   v_tutor_id UUID;
 BEGIN
@@ -128,7 +129,7 @@ BEGIN
       'Congratulations! Your proposal was accepted',
       '<p>Your proposal for "' || v_job_title || '" was accepted by ' || v_parent_name || '</p><p>A contract has been created. Check your contracts page.</p>',
       'Great news! Your proposal for "' || v_job_title || '" was accepted. A contract has been created.',
-      jsonb_build_object('proposal_id', NEW.id, 'job_post_id', NEW.job_post_id, 'contract_id', NEW.contract_id)
+      jsonb_build_object('proposal_id', NEW.id, 'job_post_id', NEW.job_post_id)
     );
   END IF;
 
@@ -167,7 +168,7 @@ BEGIN
       NEW.tutor_id,
       'PROPOSAL_DECLINED'::"NotificationType",
       'Update on your proposal',
-      '<p>Your proposal for "' || v_job_title || '" was not selected by ' || v_parent_name || '</p><p>Don\'t be discouraged! Keep applying to other jobs.</p>',
+      '<p>Your proposal for "' || v_job_title || '" was not selected by ' || v_parent_name || '</p><p>Do not be discouraged! Keep applying to other jobs.</p>',
       'Your proposal for "' || v_job_title || '" was not selected. Keep applying!',
       jsonb_build_object('proposal_id', NEW.id, 'job_post_id', NEW.job_post_id)
     );
