@@ -10,6 +10,7 @@ import {
     useState,
 } from "react";
 import type { ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
 import type { AuthenticatedUser, AuthResponse, LoginPayload, RegisterPayload, UserRole } from "../lib/types";
 import { createClient } from "../lib/supabase";
 
@@ -29,9 +30,7 @@ const VALID_ROLES = new Set<UserRole>(["STUDENT", "PARENT", "TUTOR", "AGENCY", "
 
 export function useAuth(): AuthContextValue {
     const value = useContext(AuthContext);
-    if (!value) {
-        throw new Error("useAuth must be used within AuthProvider");
-    }
+    if (!value) throw new Error("useAuth must be used within AuthProvider");
     return value;
 }
 
@@ -42,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const sessionGeneration = useRef(0);
     const supabase = useMemo(() => createClient(), []);
 
-    const createAuthResponse = useCallback(async (session: NonNullable<Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]>) => {
+    const createAuthResponse = useCallback(async (session: Session): Promise<AuthResponse> => {
         const { data: profile, error } = await supabase
             .from("profiles")
             .select("name, role, avatar_url")
@@ -50,15 +49,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .maybeSingle();
 
         if (error) {
-            // Authentication remains available during a temporary profile/API outage.
-            // Authorization defaults to STUDENT; never trust editable user_metadata.role.
+            // Keep sign-in available during a temporary profile API outage.
+            // Never use editable user_metadata.role for authorization.
             console.error("Could not load PACA profile:", error.message);
         }
 
         const metadataName = session.user.user_metadata?.name;
         const email = session.user.email ?? "";
-        const role = VALID_ROLES.has(profile?.role as UserRole)
-            ? (profile?.role as UserRole)
+        const role: UserRole = VALID_ROLES.has(profile?.role as UserRole)
+            ? profile.role as UserRole
             : "STUDENT";
 
         const user: AuthenticatedUser = {
@@ -87,7 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
 
             setIsReady(false);
-            // Do not call Supabase again inside its auth callback; defer profile hydration.
+            // Supabase warns against making another Supabase request inside this callback.
+            // Defer profile hydration and discard stale responses after a sign-out/new login.
             setTimeout(() => {
                 void createAuthResponse(session).then((response) => {
                     if (generation !== sessionGeneration.current) return;
@@ -116,7 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (error) throw error;
-        if (!data.session) throw new Error("Não foi possível iniciar sessão: o servidor não devolveu uma sessão.");
+        if (!data.session) {
+            throw new Error("Não foi possível iniciar sessão: o servidor não devolveu uma sessão.");
+        }
 
         const response = await createAuthResponse(data.session);
         setAuth(response);
@@ -181,7 +183,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         [auth, login, signIn, register, logout, signOut, sessionExpired, isReady],
     );
 
-    return (
-        <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>
-    );
+    return <AuthContext.Provider value={authValue}>{children}</AuthContext.Provider>;
 }
