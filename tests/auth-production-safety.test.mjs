@@ -30,7 +30,7 @@ test("mobile app has no embedded demo account or hard-coded Google OAuth client"
   assert.doesNotMatch(mobile, /279541118482-/);
   assert.match(mobile, /PACA_CONFIG\?\.googleWebClientId/);
   assert.match(mobile, /flowType: "pkce"/);
-  assert.match(assets, /NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID/);
+  assert.match(assets, /NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID/);\n  assert.match(assets, /279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic/);
   assert.match(assets, /googleWebClientId/);
 });
 
