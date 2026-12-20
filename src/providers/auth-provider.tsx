@@ -56,8 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const metadataName = session.user.user_metadata?.name;
         const email = session.user.email ?? "";
-        const role: UserRole = VALID_ROLES.has(profile?.role as UserRole)
-            ? profile.role as UserRole
+        const profileRole = profile?.role;
+        const role: UserRole = VALID_ROLES.has(profileRole as UserRole)
+            ? profileRole as UserRole
             : "STUDENT";
 
         const user: AuthenticatedUser = {
