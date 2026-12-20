@@ -13,7 +13,7 @@ const tabs = ["chat", "activity", "classes", "wallet", "more"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function MobileAppPage() {
-  const { auth, login, logout, register } = useAuth();
+  const { auth, login, logout, register, isReady } = useAuth();
   const supabase = useMemo(() => createClient(), []);
   const [tab, setTab] = useState<Tab>("chat");
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -180,6 +180,14 @@ export default function MobileAppPage() {
     await sendMessage({ conversationId: selectedConversationId, content: draft.trim() });
     setDraft("");
   };
+
+  if (!isReady) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center bg-[var(--background)] px-5">
+        <p className="text-sm text-[var(--foreground)]/60">A verificar a sessão PACA...</p>
+      </main>
+    );
+  }
 
   if (!auth) {
     return (
