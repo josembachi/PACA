@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
       const deviceId = String(body.device_id || "");
       const deviceLabel = String(body.device_label || "PACA Mobile").slice(0, 80);
       if (!/^PACA-[A-F0-9]{16}$/.test(publicId)) return json({ error: "ID PACA inválido." }, 400);
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{16}$/i.test(deviceId)) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId)) {
         return json({ error: "Identificador do dispositivo inválido." }, 400);
       }
 
