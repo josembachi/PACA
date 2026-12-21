@@ -42,16 +42,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const supabase = useMemo(() => createClient(), []);
 
     const createAuthResponse = useCallback(async (session: Session): Promise<AuthResponse> => {
-        const { data: profile, error } = await supabase
-            .from("profiles")
-            .select("name, role, avatar_url")
-            .eq("id", session.user.id)
-            .maybeSingle();
+        let profile: { name: string | null; role: string | null; avatar_url: string | null } | null = null;
+        try {
+            const { data, error } = await supabase
+                .from("profiles")
+                .select("name, role, avatar_url")
+                .eq("id", session.user.id)
+                .maybeSingle();
 
-        if (error) {
-            // Keep sign-in available during a temporary profile API outage.
-            // Never use editable user_metadata.role for authorization.
-            console.error("Could not load PACA profile:", error.message);
+            if (error) {
+                console.error("Could not load PACA profile:", error.message);
+            } else {
+                profile = data;
+            }
+        } catch (error) {
+            // A temporary profiles/network failure must not erase a valid Auth session.
+            console.error("PACA profile lookup failed; using safe session fallback:", error);
         }
 
         const metadataName = session.user.user_metadata?.name;
