@@ -35,7 +35,11 @@ export default function AccountSecurityPage() {
       setError(caught instanceof Error ? caught.message : "Não foi possível carregar a segurança da conta.");
     } finally { setLoading(false); }
   }, [auth, supabase]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+    const refreshInterval = window.setInterval(() => { void refresh(); }, 8000);
+    return () => window.clearInterval(refreshInterval);
+  }, [refresh]);
   const approve = async (request: PairingRequest) => {
     setError(""); setMessage(""); setLoading(true);
     try {
