@@ -2,18 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { PageShell } from "../../_components/PageShell";
 import { useAuth, useI18n } from "../../providers";
 import { createClient } from "../../../lib/supabase";
-import { useMemo } from "react";
 
 export default function LoginPage() {
   const router = useRouter();
   const { t } = useI18n();
-  const { signIn } = useAuth();
+  const { auth, isReady, signIn } = useAuth();
   const supabase = useMemo(() => createClient(), []);
   const appOrigin = process.env.NEXT_PUBLIC_APP_URL || "https://paca-two.vercel.app";
+
+  // A valid existing session must never be left staring at the login form.
+  useEffect(() => {
+    if (!isReady || !auth) return;
+    const destination =
+      auth.user.role === "ADMIN" ? "/admin" :
+      auth.user.role === "TUTOR" ? "/work" :
+      "/dashboard";
+    router.replace(destination);
+  }, [auth, isReady, router]);
 
   const [form, setForm] = useState({
     email: "",
@@ -74,6 +83,18 @@ export default function LoginPage() {
       setBusy(false);
     }
   };
+
+  if (!isReady || auth) {
+    return (
+      <PageShell>
+        <div className="mx-auto flex min-h-[55vh] max-w-xl flex-col items-center justify-center gap-3 px-6 text-center" role="status" aria-live="polite">
+          <span className="h-9 w-9 animate-spin rounded-full border-4 border-[var(--accent)] border-t-transparent" />
+          <h1 className="text-xl font-semibold">{auth ? "Sessão reconhecida" : "A verificar a tua sessão…"}</h1>
+          <p className="text-sm ui-muted">{auth ? "A abrir a tua área PACA." : "Estamos a recuperar o acesso à tua conta."}</p>
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell>
