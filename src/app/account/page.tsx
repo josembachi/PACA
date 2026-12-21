@@ -43,6 +43,15 @@ export default function AccountPage() {
             <p className={styles.muted}>{t("state.loginRequired")}</p>
           </section>
         ) : (
+          <>
+          <section className={styles.securityCard} aria-label="ID PACA e Segurança">
+            <div>
+              <span className={styles.eyebrow}>ACESSO DIRECTO</span>
+              <h2 className={styles.cardTitle}>ID PACA e Segurança</h2>
+              <p className={styles.cardDescription}>Consulta o teu ID permanente, autoriza a PACA Mobile e gere os dispositivos associados à tua conta.</p>
+            </div>
+            <Link href="/account/security" className={styles.securityLink}>ABRIR ID PACA E SEGURANÇA <span aria-hidden="true">→</span></Link>
+          </section>
           <div className={styles.layout}>
             <section className={styles.card}>
               <div className={styles.cardHeading}>
@@ -112,18 +121,11 @@ export default function AccountPage() {
               </dl>
             </section>
 
-            <section className={styles.securityCard}>
-              <div>
-                <h2 className={styles.cardTitle}>Identidade e segurança</h2>
-                <p className={styles.cardDescription}>Consulta o teu ID PACA, gere dispositivos e autoriza novas associações.</p>
-              </div>
-              <Link href="/account/security" className={styles.securityLink}>Gerir identidade e segurança <span aria-hidden="true">→</span></Link>
-            </section>
-
             {auth.user.role === "TUTOR" && (
               <Link href="/tutor/profile" className={styles.secondaryLink}>Editar perfil de professor</Link>
             )}
           </div>
+          </>
         )}
       </div>
     </PageShell>
