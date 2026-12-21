@@ -1826,13 +1826,14 @@
         if (authError) throw authError;
         if (!authData.session) throw new Error("O servidor não devolveu uma sessão PACA.");
         pacaSession = authData.session;
+        const consumedRequestId = pacaPairing.request_id;
         localStorage.setItem("paca.identity.public_id", pacaPairing.public_id);
         sessionStorage.removeItem("paca.identity.pending");
         pacaPairing = null;
         const { error: deviceError } = await pacaSupabase.functions.invoke("paca-identity", {
           body: {
             action: "register_device",
-            request_id: data.request_id || "",
+            request_id: consumedRequestId,
             device_id: pacaDeviceId,
             device_label: "PACA Mobile Android"
           }
