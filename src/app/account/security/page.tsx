@@ -24,7 +24,7 @@ type Device = {
 };
 
 export default function AccountSecurityPage() {
-  const { auth } = useAuth();
+  const { auth, isReady } = useAuth();
   const supabase = useMemo(() => createClient(), []);
   const [publicId, setPublicId] = useState("");
   const [requests, setRequests] = useState<PairingRequest[]>([]);
@@ -116,6 +116,22 @@ export default function AccountSecurityPage() {
       setError("Não foi possível copiar automaticamente. Selecciona e copia o texto.");
     }
   };
+
+  if (!isReady) {
+    return (
+      <PageShell>
+        <main className={styles.page} aria-busy="true">
+          <section className={styles.card} role="status" aria-live="polite">
+            <span className={styles.eyebrow}>PACA IDENTITY</span>
+            <h1 className={styles.heroTitle}>A verificar a tua sessão</h1>
+            <p className={styles.cardDescription}>
+              Estamos a recuperar a sessão da tua conta antes de carregar o teu ID PACA.
+            </p>
+          </section>
+        </main>
+      </PageShell>
+    );
+  }
 
   if (!auth) {
     return (
