@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: pairing, error: pairingError } = await admin.from("paca_pairing_requests")
-        .select("id, user_id, device_id, device_label, poll_token_hash, code_hash, auth_token_hash, status, expires_at")
+        .select("id, user_id, device_id, device_label, poll_token_hash, code_hash, auth_token_hash, status, expires_at, attempt_count")
         .eq("id", requestId).maybeSingle();
       if (pairingError || !pairing || pairing.status !== "approved" ||
           new Date(pairing.expires_at).getTime() <= Date.now()) {
@@ -147,15 +147,32 @@ Deno.serve(async (req: Request) => {
       }
 
       const [pollHash, codeHash] = await Promise.all([sha256(pollToken), sha256(code)]);
-      if (!constantTimeEqual(pollHash, pairing.poll_token_hash) ||
-          !pairing.code_hash || !constantTimeEqual(codeHash, pairing.code_hash) || !pairing.auth_token_hash) {
-        return json({ error: "Código de verificação incorrecto." }, 401);
+      if (!constantTimeEqual(pollHash, pairing.poll_token_hash)) {
+        return json({ error: "Pedido de recuperação inválido." }, 401);
+      }
+      if ((pairing.attempt_count || 0) >= 5) {
+        return json({ error: "Limite de tentativas atingido. Inicia um novo pedido." }, 429);
+      }
+      if (!pairing.code_hash || !constantTimeEqual(codeHash, pairing.code_hash) || !pairing.auth_token_hash) {
+        const nextAttempts = (pairing.attempt_count || 0) + 1;
+        const lockUpdate = await admin.from("paca_pairing_requests").update({
+          attempt_count: nextAttempts,
+          ...(nextAttempts >= 5 ? { status: "denied", code_hash: null, auth_token_hash: null } : {}),
+        }).eq("id", pairing.id).eq("status", "approved").eq("attempt_count", pairing.attempt_count);
+        if (lockUpdate.error) throw lockUpdate.error;
+        return json({
+          error: nextAttempts >= 5
+            ? "Limite de tentativas atingido. Inicia um novo pedido."
+            : "Código de verificação incorrecto.",
+          attempts_remaining: Math.max(0, 5 - nextAttempts),
+        }, nextAttempts >= 5 ? 429 : 401);
       }
 
       const { data: consumed, error: consumeError } = await admin.from("paca_pairing_requests")
         .update({ status: "consumed", consumed_at: new Date().toISOString() })
-        .eq("id", pairing.id).eq("status", "approved").select("id").maybeSingle();
-      if (consumeError || !consumed) return json({ error: "Este código já foi utilizado." }, 409);
+        .eq("id", pairing.id).eq("status", "approved").eq("attempt_count", pairing.attempt_count)
+        .select("id").maybeSingle();
+      if (consumeError || !consumed) return json({ error: "Este código já foi utilizado ou excedeu as tentativas." }, 409);
 
       return json({
         token_hash: pairing.auth_token_hash,
