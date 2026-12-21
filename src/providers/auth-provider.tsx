@@ -74,37 +74,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, [supabase]);
 
     useEffect(() => {
-        const {
-            data: { subscription },
-        } = supabase.auth.onAuthStateChange((event, session) => {
+        let active = true;
+        let initialSessionResolved = false;
+
+        const hydrateSession = (session: Session | null) => {
             const generation = ++sessionGeneration.current;
 
             if (!session) {
                 setAuth(null);
+                setSessionExpired(false);
                 setIsReady(true);
-                if (event === "SIGNED_OUT") setSessionExpired(false);
                 return;
             }
 
             setIsReady(false);
-            // Supabase warns against making another Supabase request inside this callback.
-            // Defer profile hydration and discard stale responses after a sign-out/new login.
-            setTimeout(() => {
-                void createAuthResponse(session).then((response) => {
-                    if (generation !== sessionGeneration.current) return;
-                    setAuth(response);
-                    setSessionExpired(false);
-                    setIsReady(true);
-                }).catch((error: unknown) => {
-                    if (generation !== sessionGeneration.current) return;
-                    console.error("PACA session hydration failed:", error);
-                    setAuth(null);
-                    setIsReady(true);
-                });
-            }, 0);
+            // Keep Supabase auth callbacks synchronous. Profile loading runs after
+            // the callback to avoid deadlocks in the auth client's internal lock.
+            Promise.resolve().then(() => createAuthResponse(session)).then((response) => {
+                if (!active || generation !== sessionGeneration.current) return;
+                setAuth(response);
+                setSessionExpired(false);
+                setIsReady(true);
+            }).catch((error: unknown) => {
+                if (!active || generation !== sessionGeneration.current) return;
+                console.error("PACA session hydration failed:", error);
+                // Do not silently turn a valid Supabase session into a logged-out UI.
+                setAuth(null);
+                setIsReady(true);
+            });
+        };
+
+        const {
+            data: { subscription },
+        } = supabase.auth.onAuthStateChange((event, session) => {
+            if (event === "INITIAL_SESSION") initialSessionResolved = true;
+            hydrateSession(session);
+        });
+
+        // Fallback for browser restores where the initial auth event is delayed.
+        // The generation counter ensures a newer SIGNED_IN/SIGNED_OUT event wins.
+        void supabase.auth.getSession().then(({ data, error }) => {
+            if (!active || initialSessionResolved) return;
+            if (error) {
+                console.error("Could not restore PACA session:", error.message);
+                setIsReady(true);
+                return;
+            }
+            hydrateSession(data.session);
+        }).catch((error: unknown) => {
+            if (!active || initialSessionResolved) return;
+            console.error("Could not restore PACA session:", error);
+            setIsReady(true);
         });
 
         return () => {
+            active = false;
             sessionGeneration.current += 1;
             subscription.unsubscribe();
         };
