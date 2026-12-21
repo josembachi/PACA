@@ -1203,13 +1203,23 @@
           ${pacaSession?.user
             ? `<p id="pacaAccountEmail" class="text-xs text-muted"></p>
                <button onclick="signOutPaca()" class="w-full px-3 py-2 rounded-lg bg-surface border border-s1 text-xs font-bold pressable">Terminar sessão</button>`
-            : `<form id="pacaLoginForm" onsubmit="signInPaca(event)" class="grid gap-2">
-                 <input id="pacaLoginEmail" type="email" autocomplete="email" required aria-label="Email" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
-                 <input id="pacaLoginPassword" type="password" autocomplete="current-password" required placeholder="Palavra-passe" aria-label="Palavra-passe" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
-                 <div id="pacaLoginError" role="alert" class="hidden rounded-lg bg-red-100 p-2 text-xs text-red-800"></div>
-                 <button type="submit" class="w-full px-3 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable">Entrar na conta</button>
-               </form>
-               <button onclick="signInPacaWithGoogle()" class="w-full px-3 py-2 rounded-lg bg-surface border border-s1 text-xs font-bold pressable">Continuar com Google</button>`
+            : `<div class="grid gap-2">
+                 ${pacaPairing
+                   ? `<p class="text-xs text-muted">Pedido enviado. Autoriza este dispositivo na PACA Web e introduz o código de 8 dígitos.</p>
+                      <form onsubmit="completePacaPairing(event)" class="grid gap-2">
+                        <input id="pacaPairingCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" required placeholder="Código de 8 dígitos" aria-label="Código de autorização" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
+                        <div id="pacaLoginError" role="alert" class="hidden rounded-lg bg-red-100 p-2 text-xs text-red-800"></div>
+                        <button type="submit" class="w-full px-3 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable">Confirmar associação</button>
+                      </form>
+                      <button onclick="resetPacaPairing()" class="w-full px-3 py-2 rounded-lg bg-surface border border-s1 text-xs font-bold pressable">Cancelar pedido</button>`
+                   : `<p class="text-xs text-muted">Acede com o teu ID permanente. A autorização é feita na tua conta PACA Web.</p>
+                      <form onsubmit="startPacaPairing(event)" class="grid gap-2">
+                        <input id="pacaPublicId" autocomplete="off" autocapitalize="characters" required placeholder="PACA-XXXXXXXXXXXXXXXX" aria-label="ID PACA" class="w-full p-2.5 rounded-xl bg-surface border border-s1 text-xs">
+                        <div id="pacaLoginError" role="alert" class="hidden rounded-lg bg-red-100 p-2 text-xs text-red-800"></div>
+                        <button type="submit" class="w-full px-3 py-2 rounded-lg bg-brand text-white text-xs font-bold pressable">Enviar pedido de associação</button>
+                      </form>`
+                 }`
+
           }
         </div>
         <div class="space-y-2 text-xs">
@@ -1441,6 +1451,16 @@
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
     });
     let pacaSession = null;
+    let pacaPairing = (() => {
+      try { return JSON.parse(sessionStorage.getItem("paca.identity.pending") || "null"); }
+      catch { return null; }
+    })();
+    let pacaDeviceId = localStorage.getItem("paca.identity.device_id");
+    if (!pacaDeviceId) {
+      pacaDeviceId = crypto.randomUUID();
+      localStorage.setItem("paca.identity.device_id", pacaDeviceId);
+    }
+
     let mobileDataRequest = 0;
     let pacaRealtimeChannel = null;
     let pacaRealtimeUserId = null;
@@ -1721,6 +1741,111 @@
       await configurePacaRealtime(session);
       await loadMobileData(session);
       render();
+    }
+
+    function showPacaIdentityError(message) {
+      const box = document.getElementById("pacaLoginError");
+      if (box) {
+        box.textContent = message;
+        box.classList.remove("hidden");
+      } else {
+        showToast(message);
+      }
+    }
+
+    function resetPacaPairing() {
+      pacaPairing = null;
+      sessionStorage.removeItem("paca.identity.pending");
+      openProfileModal();
+    }
+
+    async function startPacaPairing(event) {
+      event.preventDefault();
+      const input = document.getElementById("pacaPublicId");
+      const publicId = String(input?.value || "").trim().toUpperCase();
+      if (!/^PACA-[A-F0-9]{16}$/.test(publicId)) {
+        showPacaIdentityError("ID PACA inválido. Confirma o ID na página Segurança da tua conta Web.");
+        return;
+      }
+      const button = event.submitter;
+      if (button) button.disabled = true;
+      try {
+        const { data, error } = await pacaSupabase.functions.invoke("paca-identity", {
+          body: {
+            action: "start_pairing",
+            public_id: publicId,
+            device_id: pacaDeviceId,
+            device_label: "PACA Mobile Android"
+          }
+        });
+        if (error) throw error;
+        if (!data?.request_id || !data?.poll_token) throw new Error(data?.error || "Não foi possível iniciar o pedido.");
+        pacaPairing = {
+          request_id: data.request_id,
+          poll_token: data.poll_token,
+          public_id: publicId
+        };
+        sessionStorage.setItem("paca.identity.pending", JSON.stringify(pacaPairing));
+        openProfileModal();
+        showToast("Pedido enviado. Autoriza-o na PACA Web.");
+      } catch (error) {
+        showPacaIdentityError(error instanceof Error ? error.message : "Falha ao enviar o pedido.");
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
+    async function completePacaPairing(event) {
+      event.preventDefault();
+      if (!pacaPairing?.request_id || !pacaPairing?.poll_token) {
+        showPacaIdentityError("Pedido não encontrado. Inicia novamente a associação.");
+        return;
+      }
+      const code = String(document.getElementById("pacaPairingCode")?.value || "").trim();
+      if (!/^[0-9]{8}$/.test(code)) {
+        showPacaIdentityError("Introduz o código de 8 dígitos apresentado na PACA Web.");
+        return;
+      }
+      const button = event.submitter;
+      if (button) button.disabled = true;
+      try {
+        const { data, error } = await pacaSupabase.functions.invoke("paca-identity", {
+          body: {
+            action: "complete_pairing",
+            request_id: pacaPairing.request_id,
+            poll_token: pacaPairing.poll_token,
+            code
+          }
+        });
+        if (error) throw error;
+        if (!data?.token_hash) throw new Error(data?.error || "A autorização não foi concluída.");
+        const { data: authData, error: authError } = await pacaSupabase.auth.verifyOtp({
+          token_hash: data.token_hash,
+          type: "magiclink"
+        });
+        if (authError) throw authError;
+        if (!authData.session) throw new Error("O servidor não devolveu uma sessão PACA.");
+        pacaSession = authData.session;
+        localStorage.setItem("paca.identity.public_id", pacaPairing.public_id);
+        sessionStorage.removeItem("paca.identity.pending");
+        pacaPairing = null;
+        const { error: deviceError } = await pacaSupabase.functions.invoke("paca-identity", {
+          body: {
+            action: "register_device",
+            request_id: data.request_id || "",
+            device_id: pacaDeviceId,
+            device_label: "PACA Mobile Android"
+          }
+        });
+        if (deviceError) console.warn("PACA device registration:", deviceError);
+        await applyPacaUser(authData.session);
+        closeModal();
+        showToast("Conta PACA associada com sucesso.");
+      } catch (error) {
+        showPacaIdentityError(error instanceof Error ? error.message : "Não foi possível confirmar a associação.");
+      } finally {
+        if (button) button.disabled = false;
+      }
     }
 
     async function signInPaca(event) {
