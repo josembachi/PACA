@@ -1850,7 +1850,7 @@
         pacaSession = authData.session;
         const consumedRequestId = pacaPairing.request_id;
         localStorage.setItem("paca.identity.public_id", pacaPairing.public_id);
-        sessionStorage.removeItem("paca.identity.pending");
+        localStorage.removeItem(PACA_PENDING_PAIRING_KEY);
         pacaPairing = null;
         const { error: deviceError } = await pacaSupabase.functions.invoke("paca-identity", {
           body: {
