@@ -1,11 +1,28 @@
 "use client";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PageShell } from "../../_components/PageShell";
 import { useAuth } from "../../providers";
 import { createClient } from "../../../lib/supabase";
-type PairingRequest = { id: string; device_label: string; created_at: string; expires_at: string; status: "pending" | "approved" };
-type Device = { id: string; device_id: string; device_label: string; created_at: string; last_seen_at: string; revoked_at: string | null };
+import styles from "./security.module.css";
+
+type PairingRequest = {
+  id: string;
+  device_label: string;
+  created_at: string;
+  expires_at: string;
+  status: "pending" | "approved";
+};
+type Device = {
+  id: string;
+  device_id: string;
+  device_label: string;
+  created_at: string;
+  last_seen_at: string;
+  revoked_at: string | null;
+};
+
 export default function AccountSecurityPage() {
   const { auth } = useAuth();
   const supabase = useMemo(() => createClient(), []);
@@ -16,75 +33,264 @@ export default function AccountSecurityPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
   const refresh = useCallback(async () => {
     if (!auth) return;
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     try {
-      const [{ data: identity, error: identityError }, { data: requestData, error: requestError }, { data: deviceData, error: deviceError }] = await Promise.all([
+      const [
+        { data: identity, error: identityError },
+        { data: requestData, error: requestError },
+        { data: deviceData, error: deviceError },
+      ] = await Promise.all([
         supabase.rpc("get_my_paca_identity"),
-        supabase.functions.invoke("paca-identity", { body: { action: "list_pairing_requests" } }),
-        supabase.from("paca_devices").select("id, device_id, device_label, created_at, last_seen_at, revoked_at").order("created_at", { ascending: false }),
+        supabase.functions.invoke("paca-identity", {
+          body: { action: "list_pairing_requests" },
+        }),
+        supabase
+          .from("paca_devices")
+          .select("id, device_id, device_label, created_at, last_seen_at, revoked_at")
+          .order("created_at", { ascending: false }),
       ]);
+
       if (identityError) throw identityError;
       if (requestError) throw requestError;
       if (deviceError) throw deviceError;
+
       setPublicId(Array.isArray(identity) ? identity[0]?.public_id || "" : "");
       setRequests((requestData?.requests || []) as PairingRequest[]);
       setDevices((deviceData || []) as Device[]);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Não foi possível carregar a segurança da conta.");
-    } finally { setLoading(false); }
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Não foi possível carregar os dados de segurança.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }, [auth, supabase]);
+
   useEffect(() => {
     void refresh();
-    const refreshInterval = window.setInterval(() => { void refresh(); }, 8000);
-    return () => window.clearInterval(refreshInterval);
+    const interval = window.setInterval(() => void refresh(), 8000);
+    return () => window.clearInterval(interval);
   }, [refresh]);
+
   const approve = async (request: PairingRequest) => {
-    setError(""); setMessage(""); setLoading(true);
+    setError("");
+    setMessage("");
+    setLoading(true);
     try {
-      const { data, error: invokeError } = await supabase.functions.invoke("paca-identity", { body: { action: "approve_pairing", request_id: request.id } });
+      const { data, error: invokeError } = await supabase.functions.invoke(
+        "paca-identity",
+        { body: { action: "approve_pairing", request_id: request.id } },
+      );
       if (invokeError) throw invokeError;
-      if (!data?.code) throw new Error(data?.error || "Não foi possível aprovar o dispositivo.");
+      if (!data?.code) {
+        throw new Error(data?.error || "Não foi possível autorizar o dispositivo.");
+      }
       setCodes((current) => ({ ...current, [request.id]: data.code }));
-      setMessage("Dispositivo autorizado. Introduz este código no PACA Mobile. Expira em cinco minutos e só pode ser utilizado uma vez.");
+      setMessage(
+        "Dispositivo autorizado. Introduz o código no PACA Mobile. O código expira em cinco minutos e só pode ser utilizado uma vez.",
+      );
       await refresh();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Não foi possível aprovar o dispositivo.");
-    } finally { setLoading(false); }
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Não foi possível autorizar o dispositivo.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
-  const copyId = async () => { await navigator.clipboard.writeText(publicId); setMessage("ID PACA copiado."); };
-  if (!auth) return <PageShell><div className="mx-auto max-w-2xl glass-panel p-8"><h1 className="text-2xl font-semibold">Segurança PACA</h1><p className="mt-3 text-sm ui-muted">Inicia sessão para gerir a tua identidade e os dispositivos.</p><Link href="/auth/login" className="ui-btn ui-btn-primary mt-5">Entrar</Link></div></PageShell>;
+
+  const copyText = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage(label);
+      setError("");
+    } catch {
+      setError("Não foi possível copiar automaticamente. Selecciona e copia o texto.");
+    }
+  };
+
+  if (!auth) {
+    return (
+      <PageShell>
+        <main className={styles.page}>
+          <section className={styles.card}>
+            <span className={styles.eyebrow}>PACA IDENTITY</span>
+            <h1 className={styles.heroTitle}>A tua identidade PACA</h1>
+            <p className={styles.cardDescription}>
+              Inicia sessão na tua conta para consultar o teu ID e gerir os dispositivos associados.
+            </p>
+            <Link href="/auth/login" className={styles.primaryButton}>
+              Entrar na PACA
+            </Link>
+          </section>
+        </main>
+      </PageShell>
+    );
+  }
+
   return (
     <PageShell>
-      <div className="mx-auto max-w-3xl space-y-5 glass-panel p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold">Identidade e segurança PACA</h1><p className="mt-1 text-sm ui-muted">A mesma identidade para a Web e para o Mobile.</p></div><Link href="/account" className="ui-btn">Voltar à conta</Link></div>
-        <section className="rounded-2xl border p-5" style={{ borderColor: "var(--divider)", background: "var(--card)" }}>
-          <p className="text-sm font-semibold">O teu ID PACA permanente</p><p className="mt-1 text-xs ui-muted">Este identificador não é uma palavra-passe. Nunca o uses como prova de propriedade da conta.</p>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><code className="text-xl font-bold tracking-wide">{publicId || (loading ? "A carregar..." : "Ainda não disponível")}</code><button type="button" disabled={!publicId} onClick={() => void copyId()} className="ui-btn ui-btn-primary">Copiar ID</button></div>
-        </section>
-        <section className="rounded-2xl border p-5" style={{ borderColor: "var(--divider)", background: "var(--card)" }}>
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Pedidos de associação</h2><p className="mt-1 text-xs ui-muted">Confirma apenas dispositivos que estás a configurar.</p></div><button type="button" disabled={loading} onClick={() => void refresh()} className="ui-btn">Actualizar</button></div>
-          {requests.length === 0 ? <p className="mt-4 text-sm ui-muted">Não existem pedidos pendentes.</p> : (
-            <div className="mt-4 space-y-3">{requests.map((request) => (
-              <div key={request.id} className="rounded-xl border p-4" style={{ borderColor: "var(--divider)" }}>
-                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{request.device_label}</p><p className="text-xs ui-muted">Expira: {new Date(request.expires_at).toLocaleString("pt-PT")}</p></div><span className="rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold">{request.status === "pending" ? "A aguardar autorização" : "Autorizado"}</span></div>
-                {codes[request.id] ? <div className="mt-3 rounded-xl bg-emerald-500/10 p-3"><p className="text-xs font-semibold text-emerald-700">Código de utilização única</p><p className="mt-1 font-mono text-2xl font-bold tracking-[0.25em]">{codes[request.id]}</p><button type="button" onClick={() => void navigator.clipboard.writeText(codes[request.id])} className="mt-2 text-sm font-semibold text-emerald-700">Copiar código</button></div> : request.status === "pending" ? <button type="button" disabled={loading} onClick={() => void approve(request)} className="ui-btn ui-btn-primary mt-3">Autorizar este dispositivo</button> : <p className="mt-3 text-xs ui-muted">Se o código não estiver disponível, inicia um novo pedido no Mobile.</p>}
+      <main className={styles.page}>
+        <header className={styles.hero}>
+          <span className={styles.eyebrow}>PACA IDENTITY SYSTEM</span>
+          <h1 className={styles.heroTitle}>Uma identidade. Todos os teus dispositivos.</h1>
+          <p className={styles.heroText}>
+            Gere a ligação entre a PACA Web e a PACA Mobile num único lugar.
+            O teu identificador é permanente e não substitui a palavra-passe nem os códigos de autorização.
+          </p>
+          <div className={styles.heroActions}>
+            <Link href="/account" className={styles.heroButton}>← Voltar à conta</Link>
+            <button type="button" className={styles.heroButton} onClick={() => void refresh()} disabled={loading}>
+              {loading ? "A actualizar…" : "↻ Actualizar dados"}
+            </button>
+          </div>
+        </header>
+
+        <div className={styles.content}>
+          <div className={styles.column}>
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>O teu ID PACA permanente</h2>
+                  <p className={styles.cardDescription}>Copia este identificador para associar a aplicação móvel pela primeira vez.</p>
+                </div>
+                <span className={styles.status}><span className={styles.statusDot} /> Identidade activa</span>
               </div>
-            ))}</div>
-          )}
-        </section>
-        <section className="rounded-2xl border p-5" style={{ borderColor: "var(--divider)", background: "var(--card)" }}>
-          <h2 className="font-semibold">Dispositivos associados</h2>
-          {devices.length === 0 ? <p className="mt-3 text-sm ui-muted">Ainda não existem dispositivos associados.</p> : <div className="mt-3 space-y-2">{devices.map((device) => (
-            <div key={device.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3" style={{ borderColor: "var(--divider)" }}>
-              <div><p className="text-sm font-semibold">{device.device_label}</p><p className="text-xs ui-muted">Último acesso: {new Date(device.last_seen_at).toLocaleString("pt-PT")}</p></div><span className={"text-xs font-semibold " + (device.revoked_at ? "text-red-600" : "text-emerald-700")}>{device.revoked_at ? "Revogado" : "Activo"}</span>
-            </div>
-          ))}</div>}
-        </section>
-        {message && <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-700">{message}</p>}
-        {error && <p className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">{error}</p>}
-      </div>
+              <div className={styles.idPanel}>
+                <div className={styles.idLabel}>Identificador da conta</div>
+                <code className={styles.idValue}>{publicId || (loading ? "A carregar…" : "ID ainda indisponível")}</code>
+                <div className={styles.idFooter}>
+                  <span className={styles.codeHint}>Formato: PACA- seguido de 16 caracteres.</span>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    disabled={!publicId}
+                    onClick={() => void copyText(publicId, "ID PACA copiado para a área de transferência.")}
+                  >
+                    Copiar ID
+                  </button>
+                </div>
+              </div>
+              <p className={styles.note}>
+                <span aria-hidden="true">ⓘ</span>
+                O ID não é secreto e, sozinho, não permite entrar na tua conta. Nunca partilhes códigos de autorização ou tokens de sessão.
+              </p>
+            </section>
+
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>Pedidos de associação</h2>
+                  <p className={styles.cardDescription}>Autoriza apenas dispositivos que estás a configurar neste momento.</p>
+                </div>
+                <span className={styles.status}>{requests.filter((r) => r.status === "pending").length} pendente(s)</span>
+              </div>
+              {requests.length === 0 ? (
+                <div className={styles.empty}>Não existem pedidos de associação neste momento.<br />Quando iniciares a ligação no Mobile, o pedido aparecerá aqui.</div>
+              ) : (
+                <div className={styles.itemList}>
+                  {requests.map((request) => (
+                    <article className={styles.item} key={request.id}>
+                      <div className={styles.itemTop}>
+                        <div>
+                          <div className={styles.itemName}>{request.device_label || "Dispositivo PACA"}</div>
+                          <div className={styles.itemMeta}>Expira: {new Date(request.expires_at).toLocaleString("pt-PT")}</div>
+                        </div>
+                        <span className={request.status === "pending" ? styles.pending : styles.approved}>
+                          {request.status === "pending" ? "A aguardar autorização" : "Autorizado"}
+                        </span>
+                      </div>
+                      {codes[request.id] ? (
+                        <div className={styles.codeBox}>
+                          <div className={styles.idLabel}>Código de utilização única</div>
+                          <div className={styles.code}>{codes[request.id]}</div>
+                          <p className={styles.codeHint}>Introduz este código no PACA Mobile nos próximos cinco minutos.</p>
+                          <button
+                            type="button"
+                            className={styles.secondaryButton}
+                            onClick={() => void copyText(codes[request.id], "Código de autorização copiado.")}
+                          >
+                            Copiar código
+                          </button>
+                        </div>
+                      ) : request.status === "pending" ? (
+                        <button
+                          type="button"
+                          className={styles.primaryButton}
+                          disabled={loading}
+                          onClick={() => void approve(request)}
+                          style={{ marginTop: 13 }}
+                        >
+                          Autorizar este dispositivo
+                        </button>
+                      ) : (
+                        <p className={styles.codeHint}>Se o código já não estiver disponível, inicia um novo pedido no Mobile.</p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <aside className={styles.column}>
+            <section className={styles.card}>
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.cardTitle}>Dispositivos associados</h2>
+                  <p className={styles.cardDescription}>Equipamentos ligados à tua identidade PACA.</p>
+                </div>
+                <span className={styles.status}>{devices.length} dispositivo(s)</span>
+              </div>
+              {devices.length === 0 ? (
+                <div className={styles.empty}>Ainda não tens dispositivos associados.</div>
+              ) : (
+                <div className={styles.itemList}>
+                  {devices.map((device) => (
+                    <div className={styles.deviceRow} key={device.id}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+                        <span className={styles.deviceIcon} aria-hidden="true">▣</span>
+                        <div style={{ minWidth: 0 }}>
+                          <div className={styles.deviceName}>{device.device_label || "Dispositivo PACA"}</div>
+                          <div className={styles.deviceMeta}>Último acesso: {device.last_seen_at ? new Date(device.last_seen_at).toLocaleString("pt-PT") : "Ainda sem registo"}</div>
+                        </div>
+                      </div>
+                      <span className={device.revoked_at ? styles.pending : styles.approved}>
+                        {device.revoked_at ? "Revogado" : "Activo"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className={styles.note}>
+                <span aria-hidden="true">ⓘ</span>
+                A revogação efectiva de sessões de dispositivos será disponibilizada numa actualização própria.
+              </p>
+            </section>
+
+            <section className={styles.card}>
+              <h2 className={styles.cardTitle}>Como ligar a PACA Mobile</h2>
+              <ol style={{ display: "grid", gap: 12, margin: "17px 0 0", paddingLeft: 19, fontSize: 12, lineHeight: 1.65 }}>
+                <li>Abre a PACA Mobile e copia o ID apresentado nesta página.</li>
+                <li>Introduz o ID no Mobile e envia o pedido de associação.</li>
+                <li>Volta a esta página e autoriza o dispositivo.</li>
+                <li>Copia o código de oito dígitos para o Mobile.</li>
+              </ol>
+            </section>
+          </aside>
+        </div>
+
+        {message && <div role="status" className={styles.alert + " " + styles.success}>{message}</div>}
+        {error && <div role="alert" className={styles.alert + " " + styles.error}>{error}</div>}
+      </main>
     </PageShell>
   );
 }
