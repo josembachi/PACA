@@ -1451,9 +1451,28 @@
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
     });
     let pacaSession = null;
+    const PACA_PENDING_PAIRING_KEY = "paca.identity.pending";
+    const PACA_PAIRING_TTL_MS = 10 * 60 * 1000;
     let pacaPairing = (() => {
-      try { return JSON.parse(sessionStorage.getItem("paca.identity.pending") || "null"); }
-      catch { return null; }
+      try {
+        const raw = localStorage.getItem(PACA_PENDING_PAIRING_KEY);
+        if (!raw) return null;
+        const pending = JSON.parse(raw);
+        if (
+          !pending?.request_id ||
+          !pending?.poll_token ||
+          !pending?.public_id ||
+          !Number.isFinite(pending?.expires_at) ||
+          pending.expires_at <= Date.now()
+        ) {
+          localStorage.removeItem(PACA_PENDING_PAIRING_KEY);
+          return null;
+        }
+        return pending;
+      } catch {
+        localStorage.removeItem(PACA_PENDING_PAIRING_KEY);
+        return null;
+      }
     })();
     let pacaDeviceId = localStorage.getItem("paca.identity.device_id");
     if (!pacaDeviceId) {
@@ -1755,7 +1774,7 @@
 
     function resetPacaPairing() {
       pacaPairing = null;
-      sessionStorage.removeItem("paca.identity.pending");
+      localStorage.removeItem(PACA_PENDING_PAIRING_KEY);
       openProfileModal();
     }
 
@@ -1783,9 +1802,12 @@
         pacaPairing = {
           request_id: data.request_id,
           poll_token: data.poll_token,
-          public_id: publicId
+          public_id: publicId,
+          expires_at: Date.now() + PACA_PAIRING_TTL_MS
         };
-        sessionStorage.setItem("paca.identity.pending", JSON.stringify(pacaPairing));
+        // Persist the short-lived pairing request so Android can recreate the WebView
+        // without forcing the user to restart the identity flow.
+        localStorage.setItem(PACA_PENDING_PAIRING_KEY, JSON.stringify(pacaPairing));
         openProfileModal();
         showToast("Pedido enviado. Autoriza-o na PACA Web.");
       } catch (error) {
@@ -1968,6 +1990,11 @@
 
     // Inicialização imediata
     render();
+    if (pacaPairing && !pacaSession) {
+      // Restore the authorization screen after Android kills/recreates the WebView.
+      openProfileModal();
+      showToast("Pedido de associação recuperado. Continua com o código da PACA Web.");
+    }
     searchFreeExplanations("");
   </script>
 </body>
