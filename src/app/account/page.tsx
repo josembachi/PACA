@@ -151,6 +151,8 @@ export default function AccountPage() {
               </div>
             </div>
 
+            <Link href="/account/security" className="ui-btn ui-btn-primary">Identidade e segurança PACA</Link>
+
             {auth.user.role === "TUTOR" && (
               <div className="flex flex-wrap gap-2">
                 <Link href="/tutor/profile" className="ui-btn ui-btn-primary">

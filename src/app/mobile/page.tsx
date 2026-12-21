@@ -1,8 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { SocialLogin } from "@capgo/capacitor-social-login";
-import { Capacitor } from "@capacitor/core";
+import { useEffect, useMemo, useState } from "react";
+import IdentityPairing from "./identity-pairing";
 import { useAuth } from "@/app/providers";
 import { createClient } from "@/lib/supabase";
 import { useMessaging } from "@/hooks/useMessaging";
@@ -13,18 +12,10 @@ const tabs = ["chat", "activity", "classes", "wallet", "more"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function MobileAppPage() {
-  const { auth, login, logout, register, isReady } = useAuth();
+  const { auth, logout, isReady } = useAuth();
   const supabase = useMemo(() => createClient(), []);
   const [tab, setTab] = useState<Tab>("chat");
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [busy, setBusy] = useState(false);
-  const socialLoginReady = useRef<Promise<void> | null>(null);
-  const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<"STUDENT" | "PARENT" | "TUTOR">("STUDENT");
-  const [confirmationRequired, setConfirmationRequired] = useState(false);
+
   const [profile, setProfile] = useState<{ name: string; role: string; avatar_url: string | null; is_verified: boolean } | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -42,216 +33,7 @@ export default function MobileAppPage() {
   } = useMessaging(auth?.user.id || null);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-
-    socialLoginReady.current = SocialLogin.initialize({
-      google: {
-        webClientId:
-          process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID ||
-          "279541118482-813u9g1vbpm20ekg4siqgmsj1uijfuic.apps.googleusercontent.com",
-        mode: "online",
-      },
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!auth) {
-      setProfile(null);
-      return;
-    }
-
-    let active = true;
-    supabase
-      .from("profiles")
-      .select("name, role, avatar_url, is_verified")
-      .eq("id", auth.user.id)
-      .single()
-      .then(({ data }) => {
-        if (active) {
-          setProfile(data);
-          setRole(data?.role === "TUTOR" ? "TUTOR" : data?.role === "PARENT" ? "PARENT" : "STUDENT");
-        }
-      });
-
-    fetchConversations();
-    return () => {
-      active = false;
-    };
-  }, [auth, fetchConversations, supabase]);
-
-  useEffect(() => {
-    if (!selectedConversationId) return;
-    fetchMessages(selectedConversationId);
-    markAsRead(selectedConversationId);
-  }, [selectedConversationId, fetchMessages, markAsRead]);
-
-  useChatRealtime({
-    conversationId: selectedConversationId || "",
-    userId: auth?.user.id || "",
-    onMessageReceived: (message) => {
-      fetchMessages(selectedConversationId || "");
-    },
-    onTypingStatusChange: () => undefined,
-  });
-
-  const submitAuth = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
-
-    try {
-      if (mode === "login") {
-        await login({ email, password });
-      } else {
-        await register({ name, email, password, role });
-        try {
-          await login({ email, password });
-        } catch {
-          setMode("login");
-          setConfirmationRequired(true);
-          setError("Conta criada. Confirme o email antes de entrar ou reenvie a confirmação.");
-        }
-      }
-    } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Nao foi possivel continuar.";
-      const needsConfirmation = /email.*confirm|confirm.*email|not confirmed/i.test(message);
-      setConfirmationRequired(needsConfirmation);
-      if (needsConfirmation) {
-        setError("Confirme o email antes de entrar. Reenvie a confirmação ou aguarde o email na caixa de entrada.");
-      } else if (/invalid login credentials|invalid_credentials/i.test(message)) {
-        setError("Email ou palavra-passe incorretos. Se acabou de criar a conta, tente novamente após confirmar o email.");
-      } else if (/email.*taken|already registered|already exists/i.test(message)) {
-        setError("Esta conta já existe. Use Entrar em vez de Criar conta.");
-      } else {
-        setError(message);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const signInGoogle = async () => {
-    setBusy(true);
-    setError("");
-
-    if (Capacitor.isNativePlatform()) {
-      try {
-        await socialLoginReady.current;
-        const login = await SocialLogin.login({
-          provider: "google",
-          options: {
-            filterByAuthorizedAccounts: false,
-            autoSelectEnabled: false,
-          },
-        });
-
-        const result = login.result;
-        if (!result || result.responseType !== "online" || !("idToken" in result) || !result.idToken) {
-          throw new Error("Google não devolveu a autenticação necessária.");
-        }
-
-        const { error: authError } = await supabase.auth.signInWithIdToken({
-          provider: "google",
-          token: result.idToken,
-        });
-
-        if (authError) throw authError;
-        setBusy(false);
-        setError("");
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : "Nao foi possivel entrar com Google.");
-        setBusy(false);
-      }
-      return;
-    }
-
-    const origin = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${origin}/auth/callback?next=/mobile` },
-    });
-
-    if (oauthError) {
-      setError(oauthError.message);
-      setBusy(false);
-    }
-  };
-
-  const sendDraft = async () => {
-    if (!selectedConversationId || !draft.trim()) return;
-    await sendMessage({ conversationId: selectedConversationId, content: draft.trim() });
-    setDraft("");
-  };
-
-  if (!isReady) {
-    return (
-      <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center bg-[var(--background)] px-5">
-        <p className="text-sm text-[var(--foreground)]/60">A verificar a sessão PACA...</p>
-      </main>
-    );
-  }
-
-  if (!auth) {
-    return (
-      <main className="mx-auto min-h-dvh max-w-md bg-[var(--background)] px-5 py-10">
-        <div className="mb-10 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent)] text-lg font-bold text-white">P</div>
-          <div>
-            <p className="text-xl font-bold">PACA Mobile</p>
-            <p className="text-sm text-[var(--foreground)]/60">Aprender, ensinar e conversar</p>
-          </div>
-        </div>
-
-        <h1 className="text-2xl font-bold">{mode === "login" ? "Entrar" : "Criar conta"}</h1>
-        <p className="mt-1 text-sm text-[var(--foreground)]/60">
-          {mode === "login" ? "Use a sua conta PACA." : "Escolha como deseja usar o PACA."}
-        </p>
-
-        <form onSubmit={submitAuth} className="mt-6 space-y-3">
-          {mode === "register" && (
-            <>
-              <input className="ui-field" value={name} onChange={(event) => setName(event.target.value)} placeholder="Nome" required autoComplete="name" />
-              <select className="ui-field" value={role} onChange={(event) => setRole(event.target.value as typeof role)}>
-                <option value="STUDENT">Aluno</option>
-                <option value="PARENT">Encarregado</option>
-                <option value="TUTOR">Professor / Tutor</option>
-              </select>
-            </>
-          )}
-          <input className="ui-field" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" required autoComplete="email" />
-          <input className="ui-field" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Palavra-passe" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} />
-          {error && <p className="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-600">{error}</p>}
-          {confirmationRequired && (
-            <button
-              type="button"
-              disabled={busy || !email.trim()}
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                const { error: resendError } = await supabase.auth.resend({ type: "signup", email: email.trim() });
-                setBusy(false);
-                setError(resendError ? resendError.message : "Novo email de confirmacao enviado.");
-              }}
-              className="ui-btn ui-btn-block"
-            >
-              Reenviar confirmacao por email
-            </button>
-          )}
-          <button disabled={busy} className="ui-btn ui-btn-primary ui-btn-block" type="submit">
-            {busy ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta"}
-          </button>
-        </form>
-
-        <button disabled={busy} onClick={signInGoogle} className="ui-btn ui-btn-block mt-3" type="button">
-          Continuar com Google
-        </button>
-
-        <button className="mt-5 w-full text-sm font-semibold text-[var(--accent)]" type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>
-          {mode === "login" ? "Criar uma conta" : "Já tenho conta"}
-        </button>
-      </main>
-    );
-  }
+    if (!auth) return <IdentityPairing />;
 
   const selected = conversations.find((conversation) => conversation.id === selectedConversationId);
 
