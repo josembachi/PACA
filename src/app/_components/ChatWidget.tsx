@@ -240,7 +240,7 @@ export function ChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-28 right-[18px] z-[90] md:bottom-[18px]">
+    <div className="hidden fixed bottom-28 right-[18px] z-[90] md:block md:bottom-[18px]">
       {open && (
         <div
           className="glass-panel"
