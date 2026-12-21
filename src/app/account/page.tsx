@@ -9,7 +9,7 @@ import styles from "./account.module.css";
 
 export default function AccountPage() {
   const { t } = useI18n();
-  const { auth } = useAuth();
+  const { auth, isReady } = useAuth();
   const supabase = useMemo(() => createClient(), []);
   const [avatarUrl, setAvatarUrl] = useState(auth?.user.avatarUrl ?? "");
   const [saving, setSaving] = useState(false);
@@ -38,7 +38,11 @@ export default function AccountPage() {
           )}
         </header>
 
-        {!auth ? (
+        {!isReady ? (
+          <section className={styles.card} role="status" aria-live="polite">
+            <p className={styles.muted}>A verificar a tua sessão PACA…</p>
+          </section>
+        ) : !auth ? (
           <section className={styles.card}>
             <p className={styles.muted}>{t("state.loginRequired")}</p>
           </section>
