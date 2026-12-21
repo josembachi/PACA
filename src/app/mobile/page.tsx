@@ -33,7 +33,59 @@ export default function MobileAppPage() {
   } = useMessaging(auth?.user.id || null);
 
   useEffect(() => {
-    if (!auth) return <IdentityPairing />;
+    if (!auth) {
+      setProfile(null);
+      return;
+    }
+
+    let active = true;
+    supabase
+      .from("profiles")
+      .select("name, role, avatar_url, is_verified")
+      .eq("id", auth.user.id)
+      .single()
+      .then(({ data }) => {
+        if (active) {
+          setProfile(data);
+        }
+      });
+
+    fetchConversations();
+    return () => {
+      active = false;
+    };
+  }, [auth, fetchConversations, supabase]);
+
+  useEffect(() => {
+    if (!selectedConversationId) return;
+    fetchMessages(selectedConversationId);
+    markAsRead(selectedConversationId);
+  }, [selectedConversationId, fetchMessages, markAsRead]);
+
+  useChatRealtime({
+    conversationId: selectedConversationId || "",
+    userId: auth?.user.id || "",
+    onMessageReceived: (message) => {
+      fetchMessages(selectedConversationId || "");
+    },
+    onTypingStatusChange: () => undefined,
+  });
+
+  const sendDraft = async () => {
+    if (!selectedConversationId || !draft.trim()) return;
+    await sendMessage({ conversationId: selectedConversationId, content: draft.trim() });
+    setDraft("");
+  };
+
+  if (!isReady) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center bg-[var(--background)] px-5">
+        <p className="text-sm text-[var(--foreground)]/60">A verificar a sessão PACA...</p>
+      </main>
+    );
+  }
+
+  if (!auth) return <IdentityPairing />;
 
   const selected = conversations.find((conversation) => conversation.id === selectedConversationId);
 
