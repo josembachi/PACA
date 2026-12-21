@@ -24,7 +24,7 @@ export default function IdentityPairing() {
     setDeviceId(savedDeviceId);
   }, []);
   const startPairing = async () => {
-    if (!/^PACA-[A-Fa-f0-9]{12}$/.test(publicId.trim())) {
+    if (!/^PACA-[A-Fa-f0-9]{16}$/.test(publicId.trim())) {
       setError("Introduza o ID PACA que criou na versão Web.");
       return;
     }
@@ -73,7 +73,7 @@ export default function IdentityPairing() {
       <p className="mt-2 text-sm leading-6 text-[var(--foreground)]/65">A tua conta é criada e gerida no PACA Web. Associa este telemóvel para acederes aos mesmos dados, perfil e conversas.</p>
       <div className="mt-6 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
         <label className="block text-sm font-semibold" htmlFor="paca-public-id">ID da conta PACA Web</label>
-        <input id="paca-public-id" className="ui-field" value={publicId} onChange={(event) => setPublicId(event.target.value.toUpperCase())} placeholder="PACA-XXXXXXXXXXXX" autoCapitalize="characters" autoCorrect="off" spellCheck={false} disabled={busy || Boolean(requestId)} />
+        <input id="paca-public-id" className="ui-field" value={publicId} onChange={(event) => setPublicId(event.target.value.toUpperCase())} placeholder="PACA-XXXXXXXXXXXXXXXX" autoCapitalize="characters" autoCorrect="off" spellCheck={false} disabled={busy || Boolean(requestId)} />
         {requestId ? (
           <>
             <div className="rounded-xl bg-[var(--accent)]/10 p-3 text-sm"><p className="font-semibold">Pedido enviado</p><p className="mt-1 text-[var(--foreground)]/70">Aprova o novo dispositivo no PACA Web. Depois, introduz aqui o código de oito dígitos.</p></div>
