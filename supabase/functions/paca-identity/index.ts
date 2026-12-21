@@ -182,6 +182,25 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (action === "register_existing_session") {
+      const user = await authenticatedUser(req);
+      if (!user) return json({ error: "Sessão Mobile inválida." }, 401);
+      const deviceId = String(body.device_id || "");
+      const deviceLabel = String(body.device_label || "PACA Mobile").slice(0, 80);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deviceId)) {
+        return json({ error: "Identificador do dispositivo inválido." }, 400);
+      }
+      const { error } = await admin.from("paca_devices").upsert({
+        user_id: user.id,
+        device_id: deviceId,
+        device_label: deviceLabel,
+        last_seen_at: new Date().toISOString(),
+        revoked_at: null,
+      }, { onConflict: "user_id,device_id" });
+      if (error) throw error;
+      return json({ registered: true, migrated_existing_session: true });
+    }
+
     if (action === "register_device") {
       const user = await authenticatedUser(req);
       if (!user) return json({ error: "Sessão Mobile inválida." }, 401);

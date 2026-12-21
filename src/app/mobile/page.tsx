@@ -9,6 +9,8 @@ import { useChatRealtime } from "@/hooks/useChatRealtime";
 import { useNotificationPreferences } from "@/hooks/useNotifications";
 
 const tabs = ["chat", "activity", "classes", "wallet", "more"] as const;
+const PACA_ID_KEY = "paca.identity.public_id";
+const PACA_DEVICE_KEY = "paca.identity.device_id";
 type Tab = (typeof tabs)[number];
 
 export default function MobileAppPage() {
@@ -51,6 +53,27 @@ export default function MobileAppPage() {
       });
 
     fetchConversations();
+    void (async () => {
+      try {
+        let deviceId = window.localStorage.getItem(PACA_DEVICE_KEY);
+        if (!deviceId) {
+          deviceId = window.crypto.randomUUID();
+          window.localStorage.setItem(PACA_DEVICE_KEY, deviceId);
+        }
+        const { data: identity } = await supabase.rpc("get_my_paca_identity");
+        const publicId = Array.isArray(identity) ? identity[0]?.public_id : null;
+        if (publicId) window.localStorage.setItem(PACA_ID_KEY, publicId);
+        await supabase.functions.invoke("paca-identity", {
+          body: {
+            action: "register_existing_session",
+            device_id: deviceId,
+            device_label: "PACA Mobile Android",
+          },
+        });
+      } catch (identityError) {
+        console.warn("PACA identity migration for existing session:", identityError);
+      }
+    })();
     return () => {
       active = false;
     };
